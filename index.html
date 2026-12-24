@@ -220,8 +220,97 @@ Soda zéro|1|0|0|0|330
 Bière blonde|43|0.4|3|0|250
 Vin|83|0.1|2|0|125
 Whey (poudre)|380|78|7|6|30`};
+
+/* ---------- Compléments : viandes, saison, produits courants ---------- */
+const MORE={
+"Viandes":`Filet mignon de porc cuit|145|28|0|3.5|130
+Steak de porc (échine) cuit|230|26|0|14|120
+Rôti de porc cuit|180|29|0|7|120
+Magret de canard sans la peau, cuit|190|28|0|8|130
+Magret de canard avec la peau, cuit|320|22|0|26|150
+Bavette de bœuf cuite|175|29|0|6.5|120
+Filet de bœuf cuit|170|29|0|6|120
+Faux-filet cuit|210|28|0|11|130
+Entrecôte cuite|270|26|0|18|180
+Onglet cuit|180|28|0|7.5|130
+Bœuf à braiser (paleron, joue) cuit|200|31|0|8|130
+Rôti de bœuf cuit|155|29|0|4|100
+Escalope de poulet panée|240|18|14|12|120
+Poulet rôti avec la peau|220|26|0|13|150
+Lapin cuit|170|29|0|6|130
+Chipolata cuite|300|16|1|26|55
+Merguez cuite|300|18|1|25|50
+Boudin noir|330|11|4|30|125`,
+"Légumes":`Butternut cuit|40|1|8|0.1|200
+Potimarron cuit|45|1.5|8|0.5|200
+Chou vert cuit|28|2|3|0.4|200
+Chou de Bruxelles cuit|40|3|4|0.5|200
+Chou rouge cru|30|1.4|5|0.2|100
+Endive crue|17|1|2.5|0.1|150
+Fenouil cuit|22|1.1|2.5|0.2|150
+Navet cuit|22|0.8|3.5|0.1|200
+Céleri-rave cuit|30|1.2|4|0.3|200
+Panais cuit|70|1.3|13|0.5|150
+Mâche|20|2|1|0.4|50
+Asperges cuites|25|2.5|2.5|0.2|200
+Radis|15|0.7|2|0.1|100
+Cœurs d'artichaut cuits|40|2.5|4|0.3|150
+Blettes cuites|22|2|2|0.2|200
+Potiron cuit|22|0.8|4|0.1|200`,
+"Fruits":`Cerises|65|1.1|14|0.3|150
+Figue fraîche|70|0.9|14|0.3|50
+Prune / mirabelle|50|0.7|11|0.2|40
+Nectarine|45|1|9|0.3|140
+Pamplemousse|40|0.8|8|0.1|200
+Litchis|70|0.9|16|0.3|100
+Kaki|70|0.6|16|0.2|170
+Grenade|80|1.5|15|1|100
+Rhubarbe cuite sans sucre|20|0.8|2.5|0.2|150`,
+"Féculents & pain":`Pommes de terre au four sans matière grasse|95|2.5|20|0.1|200
+Pommes de terre rôties à l'huile|150|2.5|23|5|200
+Gratin dauphinois|150|4|14|8.5|200
+Pain de campagne|255|8.5|51|1.3|35
+Pain aux céréales|270|10|45|5|35
+Pain de seigle|240|8|45|1.5|35
+Baguette tradition|270|9|55|1|60
+Tartine craquante (type Wasa)|340|10|62|3|11`,
+"Produits courants":`Ratatouille Cassegrain à la provençale|72|1.3|5.7|4.1|185
+Kiri|303|9|2|29|18
+Carré Frais nature|193|12|2.5|15|25
+Carré Frais 0%|85|16|4.5|0.3|25
+La Vache qui rit|240|10|6|19|16
+Mini Babybel rouge|300|22|0|24|20
+Boursin ail et fines herbes|400|7|3|40|20
+St Môret|220|8|3|19|20
+Ferrero Rocher|603|8.2|44.4|42.7|12.5
+Carré de chocolat noir|575|8|35|43|5
+Kinder Bueno (1 barre)|570|9|50|37|21.5
+Barre Kinder chocolat|565|9|53|35|12.5
+Biscuit Petit Écolier|500|7|63|24|12.5
+Biscuit Prince|465|6|69|17|19
+Madeleine|440|6|52|23|25
+Compote en gourde sans sucres ajoutés|55|0.4|12|0.2|90
+Saucisse Knacki|270|13|2|23|35
+Cordon bleu|230|13|14|13|100
+Nugget de poulet|250|15|17|13|18
+Poisson pané|210|13|17|10|30
+Croque-monsieur|280|14|23|15|130
+Olives|150|1|1|15|4
+Cornichons|15|0.8|2|0.2|10
+Rillettes|420|16|0|40|30`};
+for(const c in MORE){RAW[c]=RAW[c]?RAW[c]+"\n"+MORE[c]:MORE[c]}
+/* aliments comptés à l'unité : nom : [unité, grammes par unité] */
+const UNITS={"Œuf entier":["œuf",55],"Pain complet":["tranche",35],"Pain de campagne":["tranche",35],"Pain aux céréales":["tranche",35],"Pain de seigle":["tranche",35],"Pain de mie complet":["tranche",30],"Pain (baguette)":["quart de baguette",60],"Baguette tradition":["quart de baguette",60],"Biscotte":["biscotte",8],"Galette de riz":["galette",9],"Tartine craquante (type Wasa)":["tartine",11],"Wrap / tortilla de blé":["wrap",62],
+"Jambon blanc découenné":["tranche",40],"Jambon de dinde":["tranche",40],"Jambon cru":["tranche",15],"Saumon fumé":["tranche",35],"Steak haché 5% cuit":["steak",100],"Steak haché 15% cuit":["steak",100],"Chipolata cuite":["saucisse",55],"Merguez cuite":["merguez",50],"Saucisse Knacki":["saucisse",35],"Cordon bleu":["pièce",100],"Nugget de poulet":["nugget",18],"Poisson pané":["bâtonnet",30],
+"Kiri":["portion",18],"Carré Frais nature":["carré",25],"Carré Frais 0%":["carré",25],"La Vache qui rit":["portion",16],"Mini Babybel rouge":["pièce",20],"Ferrero Rocher":["pièce",12.5],"Carré de chocolat noir":["carré",5],"Kinder Bueno (1 barre)":["barre",21.5],"Barre Kinder chocolat":["barre",12.5],"Biscuit Petit Écolier":["biscuit",12.5],"Biscuit Prince":["biscuit",19],"Madeleine":["madeleine",25],"Compote en gourde sans sucres ajoutés":["gourde",90],"Croissant":["croissant",60],"Pain au chocolat":["pièce",70],"Petit-suisse":["pot",60],"Yaourt nature":["pot",125],"Skyr nature":["pot",150],"Olives":["olive",4],
+"Pomme":["pomme",150],"Banane":["banane",120],"Orange":["orange",150],"Clémentine":["clémentine",70],"Kiwi":["kiwi",80],"Poire":["poire",150],"Pêche":["pêche",150],"Nectarine":["nectarine",140],"Abricot":["abricot",45],"Figue fraîche":["figue",50],"Kaki":["kaki",170]};
+/* mois de saison en France */
+const HIVER=[11,12,1,2],SAISON={"Carotte crue":[1,2,3,6,7,8,9,10,11,12],"Carotte cuite":[1,2,3,6,7,8,9,10,11,12],"Poireau cuit":[1,2,3,4,9,10,11,12],"Chou vert cuit":[1,2,3,10,11,12],"Chou de Bruxelles cuit":[1,2,10,11,12],"Chou rouge cru":[1,2,10,11,12],"Chou-fleur cuit":[3,4,9,10,11],"Brocoli cuit":[6,7,8,9,10,11],"Endive crue":[1,2,3,4,10,11,12],"Mâche":HIVER,"Butternut cuit":[1,2,9,10,11,12],"Potimarron cuit":[1,9,10,11,12],"Potiron cuit":[1,9,10,11,12],"Navet cuit":[1,2,3,4,10,11,12],"Panais cuit":[1,2,3,10,11,12],"Céleri-rave cuit":[1,2,3,10,11,12],"Fenouil cuit":[6,7,8,9,10,11],"Betterave cuite":[1,2,9,10,11,12],"Courgette cuite":[6,7,8,9],"Aubergine cuite":[6,7,8,9],"Poivron cru":[6,7,8,9],"Tomate crue":[6,7,8,9],"Concombre":[5,6,7,8,9],"Haricots verts cuits":[6,7,8,9],"Radis":[3,4,5,6],"Asperges cuites":[4,5,6],"Cœurs d'artichaut cuits":[5,6,7,8,9],"Blettes cuites":[6,7,8,9,10,11],"Épinards cuits":[3,4,5,9,10,11],"Petits pois cuits":[5,6,7],
+"Pomme":[1,2,3,4,8,9,10,11,12],"Poire":[1,2,8,9,10,11,12],"Orange":[1,2,3,12],"Clémentine":[1,2,11,12],"Kiwi":[1,2,3,4,11,12],"Pamplemousse":[1,2,3,12],"Litchis":[12,1],"Kaki":[11,12,1],"Grenade":[10,11,12,1],"Fraises":[4,5,6,7],"Cerises":[5,6,7],"Framboises":[6,7,8,9],"Myrtilles":[7,8,9],"Abricot":[6,7,8],"Pêche":[6,7,8,9],"Nectarine":[6,7,8,9],"Melon":[6,7,8,9],"Pastèque":[7,8],"Raisin":[9,10],"Figue fraîche":[8,9,10],"Prune / mirabelle":[7,8,9],"Rhubarbe cuite sans sucre":[4,5,6]};
+const inSeason=n=>(SAISON[n]||[]).includes(new Date().getMonth()+1);
+const plur=(u,n)=>n<2?u:u.replace(/^(\S+)/,w=>/[sx]$/.test(w)?w:w+"s");
 const BASE=[];
-for(const c in RAW)for(const l of RAW[c].split("\n")){const [n,k,p,g,f,s]=l.split("|");BASE.push({id:"b:"+n,n,c,k:+k,p:+p,g:+g,f:+f,s:+s})}
+for(const c in RAW)for(const l of RAW[c].split("\n")){const [n,k,p,g,f,s]=l.split("|");const u=UNITS[n];BASE.push({id:"b:"+n,n,c,k:+k,p:+p,g:+g,f:+f,s:u?u[1]:+s,u:u?u[0]:""})}
 
 /* ---------- Idées : [titre, type, [[aliment, grammes]], préparation] ---------- */
 const IDEAS=[
@@ -243,6 +332,32 @@ const IDEAS=[
 ["Wrap dinde crudités","plat",[["Wrap / tortilla de blé",62],["Escalope de dinde cuite",90],["Salade verte",40],["Tomate crue",80],["Fromage frais à tartiner allégé",25]],""],
 ["Curry de pois chiches","plat",[["Pois chiches cuits",150],["Coulis de tomate",150],["Épinards cuits",100],["Riz complet cuit",100],["Crème légère 15%",20]],"Mijoter 15 min avec oignon et curry."],
 ["Soupe, jambon, pain","plat",[["Soupe de légumes",350],["Jambon blanc découenné",80],["Pain complet",50],["Petit-suisse",60]],""]];
+
+
+IDEAS.push(
+["Velouté de potimarron et jambon","plat",[["Potimarron cuit",300],["Carré Frais nature",25],["Jambon blanc découenné",80],["Pain de campagne",35]],"1. Couper 300 g de potimarron (peau comprise) et un demi-oignon.\n2. Couvrir d'eau avec un peu de bouillon, cuire 20 min.\n3. Mixer avec le Carré Frais, servir avec le jambon et le pain."],
+["Filet mignon, pommes au four, haricots","plat",[["Filet mignon de porc cuit",130],["Pommes de terre au four sans matière grasse",200],["Haricots verts cuits",150],["Moutarde",10]],"1. Four à 200 °C : pommes de terre en quartiers, 35 min.\n2. Saisir le filet mignon puis l'enfourner 20 min.\n3. Laisser reposer 5 min, napper de moutarde."],
+["Magret, purée de céleri","plat",[["Magret de canard sans la peau, cuit",120],["Céleri-rave cuit",250],["Lait demi-écrémé",50],["Salade verte",50]],"1. Cuire le céleri en dés 20 min à l'eau.\n2. Mixer avec le lait, sel, poivre, muscade.\n3. Cuire le magret côté peau 8 min puis 3 min, retirer la peau."],
+["Steak haché 5 %, potatoes maison","plat",[["Steak haché 5% cuit",100],["Pommes de terre rôties à l'huile",200],["Salade verte",60],["Vinaigrette",10]],"1. Quartiers de pommes de terre, 1 c. à café d'huile et paprika.\n2. Four 210 °C pendant 35 min.\n3. Cuire le steak à la poêle 3 min par face."],
+["Bœuf carottes léger","plat",[["Bœuf à braiser (paleron, joue) cuit",130],["Carotte cuite",250],["Pomme de terre cuite à l'eau",120],["Huile d'olive",5]],"1. Dorer le bœuf avec oignon dans l'huile.\n2. Ajouter carottes, thym, eau à hauteur.\n3. Mijoter 2 h 30 à feu doux (45 min en autocuiseur). Se prépare pour plusieurs jours.",[1,2,3,10,11,12]],
+["Pot-au-feu de saison","plat",[["Bœuf à braiser (paleron, joue) cuit",130],["Poireau cuit",150],["Carotte cuite",100],["Navet cuit",100],["Pomme de terre cuite à l'eau",150]],"1. Couvrir la viande d'eau, porter à ébullition, écumer.\n2. Mijoter 2 h avec bouquet garni.\n3. Ajouter les légumes pour la dernière heure.",[1,2,3,10,11,12]],
+["Poireaux, jambon et œuf","plat",[["Poireau cuit",250],["Jambon blanc découenné",80],["Œuf entier",55],["Crème légère 15%",30],["Pain complet",35]],"1. Faire fondre les poireaux 15 min avec un fond d'eau.\n2. Ajouter jambon en lanières et crème.\n3. Servir avec l'œuf mollet (6 min).",[1,2,3,4,9,10,11,12]],
+["Gratin de chou-fleur au jambon","plat",[["Chou-fleur cuit",300],["Jambon blanc découenné",80],["Lait demi-écrémé",100],["Emmental",20]],"1. Cuire le chou-fleur 10 min.\n2. Disposer avec le jambon, lait assaisonné et muscade.\n3. Parsemer d'emmental, 15 min à 200 °C.",[1,2,3,4,9,10,11,12]],
+["Endives au poulet et moutarde","plat",[["Blanc de poulet cuit",130],["Endive crue",250],["Crème légère 15%",30],["Moutarde",10],["Riz complet cuit",100]],"1. Émincer les endives, 10 min à la poêle.\n2. Ajouter poulet, crème et moutarde.\n3. Servir sur le riz.",[1,2,3,4,10,11,12]],
+["Butternut rôti, lentilles et feta","plat",[["Butternut cuit",250],["Lentilles cuites",150],["Feta",30],["Mâche",40],["Huile d'olive",5]],"1. Butternut en dés, four 200 °C 30 min.\n2. Mélanger aux lentilles tièdes.\n3. Ajouter mâche, feta et huile.",HIVER],
+["Choux de Bruxelles, chipolatas","plat",[["Chipolata cuite",110],["Chou de Bruxelles cuit",200],["Pomme de terre cuite à l'eau",150]],"Blanchir les choux 8 min, les dorer à la poêle avec les saucisses.",[1,2,10,11,12]],
+["Poisson, fondue de poireaux","plat",[["Cabillaud cuit",150],["Poireau cuit",250],["Riz blanc cuit",120],["Crème légère 15%",30]],"Fondre les poireaux 15 min, poser le poisson dessus, couvrir 10 min.",[1,2,3,4,9,10,11,12]],
+["Salade d'endives, pomme et noix","plat",[["Endive crue",150],["Pomme",100],["Noix",15],["Jambon blanc découenné",80],["Vinaigrette",10],["Pain de campagne",35]],"Émincer, mélanger, assaisonner au dernier moment.",[1,2,3,4,10,11,12]],
+["Ratatouille Cassegrain, œufs","plat",[["Ratatouille Cassegrain à la provençale",185],["Œuf entier",110],["Pain complet",35]],"Réchauffer la ratatouille, casser les œufs dedans, couvrir 5 min."],
+["Poulet rôti, légumes d'hiver","plat",[["Blanc de poulet cuit",130],["Panais cuit",100],["Carotte cuite",150],["Potiron cuit",150],["Huile d'olive",5]],"Légumes en morceaux, huile et thym, 35 min à 200 °C avec le poulet en fin de cuisson.",[1,10,11,12]],
+["Crumble léger pomme-poire","dessert",[["Pomme",100],["Poire",80],["Flocons d'avoine",15],["Beurre",7]],"Fruits en dés avec cannelle, miettes d'avoine et beurre, 25 min à 180 °C.",[1,2,10,11,12]],
+["Pomme au four à la cannelle","dessert",[["Pomme",150],["Skyr nature",100],["Miel",5]],"Évider la pomme, 25 min à 180 °C, servir avec le skyr et le miel."],
+["Salade d'agrumes et fromage blanc","dessert",[["Orange",150],["Kiwi",80],["Fromage blanc 0%",100]],"",[1,2,3,12]],
+["Fromage blanc, clémentines","dessert",[["Fromage blanc 3%",150],["Clémentine",140]],"",[1,2,11,12]],
+["Tartines Carré Frais, radis","collation",[["Pain de seigle",35],["Carré Frais 0%",25],["Concombre",80]],""],
+["Pause gourmande","collation",[["Ferrero Rocher",12.5],["Clémentine",70]],""],
+["Kiri et tartine craquante","collation",[["Tartine craquante (type Wasa)",22],["Kiri",18],["Carotte crue",100]],""]
+);
 
 /* ---------- Outils ---------- */
 const $=s=>document.querySelector(s);
@@ -348,7 +463,7 @@ function vJour(){const {c,x,meals,used}=mealPlan(cur),left=c.target-used;
  <div class="mute num">Protéines ${r(tot("p"))} / ${protGoal} g · Glucides ${r(tot("g"))} g · Lipides ${r(tot("f"))} g</div></section>
  ${c.stop?`<div class="note">${P().age<18?"Avant 18 ans, pas de déficit calorique sans suivi médical.":c.bmi<18.5?"Votre IMC est sous 18,5 : l'application ne propose pas de déficit. Parlez-en à un médecin.":"Poids visé atteint : l'objectif est maintenant de le stabiliser."}</div>`:c.limited?`<div class="note">Objectif relevé pour rester prudent. Rythme estimé : ${r1(c.pace)} kg par semaine.</div>`:""}
  ${meals.map(m=>`<section class="card"><div class="row between"><h2>${m.n}</h2><span class="num mute">${r(m.eaten)} / ${m.goal} kcal</span></div>${bar(m.eaten,m.goal)}
- ${m.items.map(i=>`<div class="item"><div class="txt">${esc(i.n)}<div class="mute">${i.q} g · ${r(i.k)} kcal</div></div><button class="ic" data-a="edit" data-v="${esc(i.id)}" aria-label="Modifier la quantité">✎</button><button class="ic" data-a="del" data-v="${esc(i.id)}" aria-label="Supprimer">✕</button></div>`).join("")}
+ ${m.items.map(i=>`<div class="item"><div class="txt">${esc(i.n)}<div class="mute">${i.qt?esc(i.qt)+" · ":""}${r1(i.q)} g · ${r(i.k)} kcal</div></div><button class="ic" data-a="edit" data-v="${esc(i.id)}" aria-label="Modifier la quantité">✎</button><button class="ic" data-a="del" data-v="${esc(i.id)}" aria-label="Supprimer">✕</button></div>`).join("")}
  <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="pri grow" data-a="addTo" data-v="${m.k}">+ Ajouter</button>${m.items.length?`<button data-a="saveMeal" data-v="${m.k}">★ Garder ce repas</button>`:`<button data-a="copy" data-v="${m.k}">Comme la veille</button>`}</div></section>`).join("")}
  <section class="card"><h2>Activité du jour</h2><label for="dayact">Journée (hors sport)</label><select id="dayact">${ACT.map(([v,l])=>`<option value="${v}"${String(x.act||P().act)===v?" selected":""}>${l}</option>`).join("")}</select>
  ${(x.sport||[]).map((s,n)=>`<div class="item"><div class="txt">${esc(s.n)}<div class="mute">${s.min} min · +${s.k} kcal</div></div><button class="ic" data-a="delSport" data-v="${n}" aria-label="Supprimer">✕</button></div>`).join("")}
@@ -366,7 +481,7 @@ function openAdd(m){const c=calc(cur),keys=SPLITS[nbMeals(c.target)];let meal=m|
  results()}
 function usage(meal){const u={};for(const k in docs)if(k.startsWith("d_"))for(const i of docs[k].items||[])if(i.fid)u[i.fid]=(u[i.fid]||0)+(i.m===meal?3:1);return u}
 function results(){const s=sheetCtx,f=foodsDoc(),all=allFoods();
- const cats=["★ Favoris","Habituels","Mes repas","Mes produits",...Object.keys(RAW)];
+ const cats=["★ Favoris","Habituels","De saison","Mes repas","Mes produits",...Object.keys(RAW)];
  $("#cats").innerHTML=cats.map(c=>`<button data-a="cat" data-v="${esc(c)}" class="${!s.q&&s.cat===c?"on":""}">${c}</button>`).join("");
  if(!s.q&&s.cat==="Mes repas"){$("#res").innerHTML=f.meals.map((m,n)=>`<div class="item"><button class="pick" data-a="useMeal" data-v="${n}">${esc(m.n)}<div class="mute">${r(m.items.reduce((a,i)=>a+i.k,0))} kcal · ${esc(m.items.map(i=>i.n).join(", "))}</div></button><button class="ic" data-a="delMeal" data-v="${n}" aria-label="Supprimer">✕</button></div>`).join("")||`<p class="mute">Utilisez « Garder ce repas » dans le journal pour le retrouver ici.</p>`;return}
  let l;
@@ -374,19 +489,27 @@ function results(){const s=sheetCtx,f=foodsDoc(),all=allFoods();
  else if(s.cat==="★ Favoris")l=all.filter(x=>f.fav.includes(x.id));
  else if(s.cat==="Habituels"){const u=usage(s.meal);l=all.filter(x=>u[x.id]).sort((a,b)=>u[b.id]-u[a.id]).slice(0,20);if(!l.length)l=BASE.filter(x=>["Skyr nature","Blanc de poulet cuit","Œuf entier","Pain complet","Banane","Pomme","Riz blanc cuit","Compote sans sucres ajoutés"].includes(x.n))}
  else if(s.cat==="Mes produits")l=f.custom;
+ else if(s.cat==="De saison")l=BASE.filter(x=>inSeason(x.n));
  else l=all.filter(x=>x.c===s.cat);
- $("#res").innerHTML=l.slice(0,60).map(x=>`<div class="item"><button class="pick" data-a="food" data-v="${esc(x.id)}">${esc(x.n)}${x.b?` <span class="mute">${esc(x.b)}</span>`:""}<div class="mute">${x.k} kcal / 100 g</div></button><button class="ic" data-a="fav" data-v="${esc(x.id)}" aria-label="Favori">${f.fav.includes(x.id)?"★":"☆"}</button></div>`).join("")||`<p class="mute">Aucun résultat. Créez le produit avec le bouton ci-dessous.</p>`}
+ $("#res").innerHTML=l.slice(0,60).map(x=>`<div class="item"><button class="pick" data-a="food" data-v="${esc(x.id)}">${esc(x.n)}${x.b?` <span class="mute">${esc(x.b)}</span>`:""}<div class="mute">${x.k} kcal / 100 g${x.u?` · 1 ${esc(x.u)} = ${r(x.k*x.s/100)} kcal`:""}</div></button><button class="ic" data-a="fav" data-v="${esc(x.id)}" aria-label="Favori">${f.fav.includes(x.id)?"★":"☆"}</button></div>`).join("")||`<p class="mute">Aucun résultat. Créez le produit avec le bouton ci-dessous.</p>`}
 const EXTRAS=[["Spray d'huile d'olive (quelques pressions)",1],["1 c. à café d'huile d'olive",5],["1 c. à soupe d'huile d'olive",10]];
-function qtySheet(food,q,editId){sheetCtx={...(sheetCtx||{meal:defaultMeal()}),food,editId};
- open(`<h2>${esc(food.n)}</h2><p class="mute">${food.k} kcal pour 100 g · P ${food.p||0} · G ${food.g||0} · L ${food.f||0}${food.id.startsWith("b:")?" · valeur moyenne":""}</p>
- <label for="qty">Quantité pesée (g ou ml)</label><input id="qty" inputmode="decimal" value="${q||food.s||100}">
- <div class="chips">${[...new Set([food.s||100,50,100,150,200])].map(v=>`<button data-a="setq" data-v="${v}">${v} g</button>`).join("")}</div>
- ${editId?"":`<label>Cuisson ajoutée</label>${EXTRAS.map((e,i)=>`<label class="row" style="color:inherit;font-size:15px"><input type="checkbox" id="x${i}"> ${e[0]} <span class="mute">+${e[1]*9} kcal</span></label>`).join("")}`}
- <div class="card"><span class="big num" id="kc"></span> kcal</div>
+function qtySheet(food,q,editId){const byUnit=!!food.u&&!editId;sheetCtx={...(sheetCtx||{meal:defaultMeal()}),food,editId,byUnit};
+ open(`<h2>${esc(food.n)}</h2><p class="mute">${food.k} kcal pour 100 g · P ${food.p||0} · G ${food.g||0} · L ${food.f||0}${food.id.startsWith("b:")?" · valeur indicative":""}</p>
+ ${byUnit?`<div class="chips seg"><button data-a="mode" data-v="u" class="on">En ${esc(plur(food.u,2))}</button><button data-a="mode" data-v="g">Au poids</button></div>`:""}
+ <label for="qty" id="qlab"></label><input id="qty" inputmode="decimal">
+ <div class="chips" id="qchips"></div>
+ ${editId||!["Viandes","Poissons","Œufs & laitiers","Légumes","Féculents & pain"].includes(food.c)?"":`<label>Cuisson ajoutée</label>${EXTRAS.map((e,i)=>`<label class="row" style="color:inherit;font-size:15px"><input type="checkbox" id="x${i}"> ${e[0]} <span class="mute">+${e[1]*9} kcal</span></label>`).join("")}`}
+ <div class="card"><span class="big num" id="kc"></span> kcal <span class="mute" id="gr"></span></div>
  <button class="pri wide" data-a="confirm">${editId?"Enregistrer":"Ajouter au journal"}</button>
  ${food.id.startsWith("c:")&&!editId?`<button class="wide" data-a="editFood" data-v="${esc(food.id)}">Modifier ce produit</button>`:""}`);
+ setMode(byUnit,q)}
+function setMode(byUnit,q){const f=sheetCtx.food;sheetCtx.byUnit=byUnit;
+ $("#qlab").textContent=byUnit?`Nombre de ${plur(f.u,2)} (1 = ${f.s} g)`:"Quantité pesée (g ou ml)";
+ $("#qty").value=q||(byUnit?1:f.s||100);
+ $("#qchips").innerHTML=(byUnit?[.5,1,2,3,4]:[...new Set([f.s||100,50,100,150,200])]).map(v=>`<button data-a="setq" data-v="${v}">${String(v).replace(".",",")}${byUnit?"":" g"}</button>`).join("");
  liveKc()}
-function liveKc(){const q=num($("#qty").value),f=sheetCtx.food;let k=f.k*q/100;EXTRAS.forEach((e,i)=>{const b=$("#x"+i);if(b&&b.checked)k+=e[1]*9});$("#kc").textContent=r(k)}
+const grams=()=>num($("#qty").value)*(sheetCtx.byUnit?sheetCtx.food.s:1);
+function liveKc(){const q=grams(),f=sheetCtx.food;let k=f.k*q/100;EXTRAS.forEach((e,i)=>{const b=$("#x"+i);if(b&&b.checked)k+=e[1]*9});$("#kc").textContent=r(k);$("#gr").textContent=sheetCtx.byUnit?`pour ${r1(q)} g`:""}
 const entry=(f,q,m)=>({id:uid(),fid:f.id,n:f.n,m,q,k:f.k*q/100,p:(f.p||0)*q/100,g:(f.g||0)*q/100,f:(f.f||0)*q/100,k100:f.k});
 function addItems(list){const x=day(cur);x.items.push(...list);put("d_"+cur,x)}
 
@@ -398,7 +521,7 @@ function foodForm(f){f=f||{};sheetCtx={...sheetCtx,editing:f.id||null};
  <label for="photo">Ou photo du tableau nutritionnel</label><input type="file" id="photo" accept="image/*">
  <p class="mute" id="pst">Vérifiez toujours les chiffres avec l'emballage avant d'enregistrer.</p>
  ${fl("fn","Nom du produit",f.n,"text")}${fl("fb","Marque (facultatif)",f.b,"text")}<p class="mute">Valeurs pour 100 g ou 100 ml :</p>
- <div class="grid2">${fl("fk","Calories (kcal)",f.k)}${fl("fp","Protéines (g)",f.p)}${fl("fg","Glucides (g)",f.g)}${fl("ff","Lipides (g)",f.f)}${fl("fs","Portion habituelle (g)",f.s)}</div>
+ <div class="grid2">${fl("fk","Calories (kcal)",f.k)}${fl("fp","Protéines (g)",f.p)}${fl("fg","Glucides (g)",f.g)}${fl("ff","Lipides (g)",f.f)}${fl("fs","Poids d'une portion (g)",f.s)}<div><label for="fu">Compter en</label><select id="fu">${["","pièce","tranche","portion","pot","carré"].map(u=>`<option value="${u}"${(f.u||"")===u?" selected":""}>${u||"grammes"}</option>`).join("")}</select></div></div>
  <label class="row" style="color:inherit"><input type="checkbox" id="fv" ${!f.id||foodsDoc().fav.includes(f.id)?"checked":""}> Ajouter aux favoris</label>
  <button class="pri wide" data-a="saveFood">Enregistrer le produit</button>
  ${f.id?`<button class="wide" data-a="delFood" data-v="${esc(f.id)}">Supprimer ce produit</button>`:""}`)}
@@ -439,11 +562,11 @@ async function readBar(file){say("Lecture du code-barres…");const u=URL.create
 /* ---------- Idées ---------- */
 const ideaItems=(i,m)=>i[2].map(([n,q])=>entry(BASE.find(b=>b.n===n),q,m));
 function vIdees(){const {c,used}=mealPlan(today()),left=Math.max(0,c.target-used);
- const list=IDEAS.map((i,n)=>({i,n,k:r(ideaItems(i,"dj").reduce((s,e)=>s+e.k,0))})).filter(o=>ideaType==="tout"||(ideaType==="fit"?o.k<=left:o.i[1]===ideaType));
+ const list=IDEAS.map((i,n)=>({i,n,k:r(ideaItems(i,"dj").reduce((s,e)=>s+e.k,0))})).filter(o=>!o.i[4]||o.i[4].includes(new Date().getMonth()+1)).filter(o=>ideaType==="tout"||(ideaType==="fit"?o.k<=left:ideaType==="saison"?o.i[2].some(x=>inSeason(x[0])):o.i[1]===ideaType));
  return `<h1>Idées</h1><p class="mute">Il vous reste ${r(left)} kcal aujourd'hui.</p>
- <div class="chips">${[["tout","Tout"],["fit","Dans mon budget"],["petit-déj","Petit-déj"],["plat","Plats"],["dessert","Desserts"],["collation","Collations"]].map(([v,l])=>`<button data-a="itype" data-v="${v}" class="${ideaType===v?"on":""}">${l}</button>`).join("")}</div>
+ <div class="chips">${[["tout","Tout"],["fit","Dans mon budget"],["saison","De saison"],["petit-déj","Petit-déj"],["plat","Plats"],["dessert","Desserts"],["collation","Collations"]].map(([v,l])=>`<button data-a="itype" data-v="${v}" class="${ideaType===v?"on":""}">${l}</button>`).join("")}</div>
  ${sample?`<section class="card"><h2>Une idée sur mesure</h2><label for="have">Ce que j'ai sous la main ou mes envies</label><input id="have" placeholder="œufs, courgettes, envie de chaud"><button class="wide" data-a="ask">Demander à Claude</button><div id="ans" style="white-space:pre-wrap;margin-top:8px"></div></section>`:""}
- ${list.map(o=>`<section class="card"><div class="row between"><h2>${o.i[0]}</h2><span class="num"><strong>${o.k}</strong> kcal</span></div><div class="mute">${o.i[2].map(([n,q])=>q+" g "+n.toLowerCase()).join(" · ")}</div>${o.i[3]?`<p style="margin:6px 0 0">${o.i[3]}</p>`:""}<button class="wide" data-a="idea" data-v="${o.n}">Ajouter à aujourd'hui</button></section>`).join("")||`<p class="mute">Aucune idée dans ce budget. Un légume ou un skyr nature reste une petite option.</p>`}`}
+ ${list.map(o=>`<section class="card"><div class="row between"><h2>${o.i[0]}</h2><span class="num"><strong>${o.k}</strong> kcal</span></div><div class="mute">${o.i[2].map(([n,q])=>q+" g "+n.toLowerCase()).join(" · ")}</div>${o.i[3]?`<details style="margin-top:8px"><summary>Préparation</summary><p style="white-space:pre-line;margin:6px 0 0">${o.i[3]}</p></details>`:""}<button class="wide" data-a="idea" data-v="${o.n}">Ajouter à aujourd'hui</button></section>`).join("")||`<p class="mute">Aucune idée dans ce budget. Un légume ou un skyr nature reste une petite option.</p>`}`}
 async function ask(btn){const out=$("#ans"),{c,used}=mealPlan(today()),want=$("#have").value;btn.disabled=true;out.textContent="Réflexion…";
  try{await sample(`Tu aides une personne qui suit un léger déficit calorique. Il lui reste ${r(Math.max(0,c.target-used))} kcal aujourd'hui (objectif ${c.target}). Envies ou ingrédients : "${want}". Propose en français 2 idées simples et rassasiantes, avec grammages et kcal approximatives, en texte brut sans markdown, 120 mots maximum. Si le budget restant est très faible, ne suggère pas de sauter un repas : propose un repas léger et équilibré.`,{onText:({text})=>out.textContent=text,cache:false})}
  catch(e){out.textContent="Impossible d'obtenir une idée pour le moment."}btn.disabled=false}
@@ -492,9 +615,10 @@ const A={
  food:v=>qtySheet(allFoods().find(f=>f.id===v)),
  fav:v=>{const f=foodsDoc();f.fav=f.fav.includes(v)?f.fav.filter(i=>i!==v):[...f.fav,v];put("foods",f);results()},
  setq:v=>{$("#qty").value=v;liveKc()},
- confirm:()=>{const s=sheetCtx,q=num($("#qty").value);if(q<=0)return toast("Indiquez une quantité");
-  if(s.editId){const x=day(cur),i=x.items.findIndex(a=>a.id===s.editId);const o=x.items[i],k=q/o.q;x.items[i]={...o,q,k:o.k*k,p:o.p*k,g:o.g*k,f:o.f*k};put("d_"+cur,x)}
-  else{const l=[entry(s.food,q,s.meal)];EXTRAS.forEach((e,i)=>{if($("#x"+i).checked)l.push(entry(BASE.find(b=>b.n==="Huile d'olive"),e[1],s.meal))});addItems(l)}
+ mode:(v,b)=>{for(const x of b.parentNode.children)x.classList.toggle("on",x===b);setMode(v==="u")},
+ confirm:()=>{const s=sheetCtx,q=grams();if(q<=0)return toast("Indiquez une quantité");
+  if(s.editId){const x=day(cur),i=x.items.findIndex(a=>a.id===s.editId);const o=x.items[i],k=q/o.q;x.items[i]={...o,qt:"",q,k:o.k*k,p:o.p*k,g:o.g*k,f:o.f*k};put("d_"+cur,x)}
+  else{const l=[entry(s.food,q,s.meal)];if(s.byUnit){const n=num($("#qty").value);l[0].qt=r1(n)+" "+plur(s.food.u,n)}EXTRAS.forEach((e,i)=>{if($("#x"+i)?.checked)l.push(entry(BASE.find(b=>b.n==="Huile d'olive"),e[1],s.meal))});addItems(l)}
   close();render();toast("Enregistré")},
  edit:v=>{const i=day(cur).items.find(a=>a.id===v);if(i.quickAdd)return toast("Supprimez puis ressaisissez cette ligne");sheetCtx={meal:i.m};qtySheet({id:"x",n:i.n,k:r(i.k*100/i.q),p:r(i.p*100/i.q),g:r(i.g*100/i.q),f:r(i.f*100/i.q),s:i.q},i.q,v)},
  del:v=>{const x=day(cur);x.items=x.items.filter(a=>a.id!==v);x.del=[...(x.del||[]),v];put("d_"+cur,x);render()},
@@ -505,7 +629,7 @@ const A={
  newFood:()=>foodForm({n:sheetCtx.q}),
  editFood:v=>foodForm(foodsDoc().custom.find(f=>f.id===v)),
  saveFood:()=>{const n=$("#fn").value.trim(),k=num($("#fk").value);if(!n||$("#fk").value.trim()==="")return toast("Nom et calories sont nécessaires");if(k<0||k>900)return toast("Vérifiez les calories pour 100 g (0 à 900)");
-  const f=foodsDoc(),id=sheetCtx.editing||"c:"+uid(),o={id,n,b:$("#fb").value.trim(),c:"Mes produits",k,p:num($("#fp").value),g:num($("#fg").value),f:num($("#ff").value),s:num($("#fs").value)||100};
+  const f=foodsDoc(),id=sheetCtx.editing||"c:"+uid(),o={id,n,b:$("#fb").value.trim(),c:"Mes produits",k,p:num($("#fp").value),g:num($("#fg").value),f:num($("#ff").value),s:num($("#fs").value)||100,u:$("#fu").value};
   f.custom=[o,...f.custom.filter(a=>a.id!==id)];f.fav=f.fav.filter(a=>a!==id);if($("#fv").checked)f.fav.push(id);put("foods",f);qtySheet(o)},
  delFood:v=>{const f=foodsDoc();f.custom=f.custom.filter(a=>a.id!==v);f.fav=f.fav.filter(a=>a!==v);put("foods",f);close();toast("Produit supprimé")},
  lookup:()=>lookup($("#code").value),
