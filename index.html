@@ -946,6 +946,8 @@ prune|Prunes|50|0.7|11|0.2|4|Fruits & légumes||7,8,9
 framboise|Framboises surgelées|45|1.2|5|0.6|10|Surgelés|
 myrtille|Myrtilles surgelées|57|0.7|12|0.3|10|Surgelés|
 mangue|Mangue surgelée|65|0.6|14|0.3|8|Surgelés|
+melon|Melon|34|0.8|8|0.2|3|Fruits & légumes||6,7,8,9
+raisin|Raisin|70|0.7|16|0.2|4.5|Fruits & légumes||9,10
 rouges_f|Fruits rouges surgelés|45|1|7|0.3|8|Surgelés|`;
 
 /* ---------- plats du quotidien déclinés : protéine x préparation x légume x accompagnement ---------- */
@@ -1112,8 +1114,11 @@ function addRec(x){if(!RECMAP[x.n]){RECMAP[x.n]=x;if(x.type==="plat")REC.push(x)
 parse(REC_RAW).forEach(o=>addRec(mkRec(o,"plat")));parse(ADV_RAW).forEach(o=>addRec(mkRec(o,"plat",true)));variants().forEach(o=>addRec(mkRec(o,"plat")));
 const SWEETS=[];
 parse(DES_RAW).concat(sweetVariants()).forEach(o=>{const x=mkRec(o,"dessert");if(!RECMAP[x.n]){RECMAP[x.n]=x;SWEETS.push(x)}});
+/* desserts tout simples : un fruit, un laitage */
+[["Une pomme","pomme 150"],["Une banane","banane 110"],["Une poire","poire 150"],["Une orange","orange 160"],["Deux clémentines","clementine 140"],["Deux kiwis","kiwi 140"],["Un bol de fraises","fraise 150"],["Des abricots","abricot 150"],["Une pêche","peche 150"],["Des prunes","prune 120"],["Une tranche de melon","melon 200"],["Une grappe de raisin","raisin 100"],
+["Yaourt nature","yaourt 125"],["Skyr ou fromage blanc nature","skyr 120"],["Compote sans sucres ajoutés","compote 100"],["Skyr et compote","skyr 100,compote 100"],["Yaourt nature et compote","yaourt 125,compote 100"]].forEach(([n,ing])=>{const x=mkRec({n,ing,t:2,prep:ing.includes(",")?"Mélanger dans un bol.":"Rien à préparer."},"dessert");x.simple=true;const old=RECMAP[n];if(old)SWEETS.splice(SWEETS.indexOf(old),1);RECMAP[n]=x;SWEETS.unshift(x)});
 const CRIT=[["vege","Végétarien",x=>!x.meat&&!x.fish&&!x.sea],["ig","IG bas (indicatif)",x=>x.lowgi],["nofish","Pas de poisson",x=>!x.fish],["nosea","Pas de fruits de mer",x=>!x.sea],["nopork","Pas de porc",x=>!x.pork],["nored","Pas de viande rouge",x=>!x.red],["quick","30 minutes maximum",x=>x.t<=30]];
-const BUDGETS=[80,100,120,150,200],CHILD=0.6,DAYS=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
+const BUDGETS=[40,50,80,100,120,150,200],CHILD=0.6,DAYS=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
 let planWeek=null,planView="menu";
 const mondayOf=d=>addD(d,-((pd(d).getDay()+6)%7));
 function planDoc(){const x=JSON.parse(JSON.stringify(docs.plan||{}));x.weeks=x.weeks||{};x.favs=x.favs||[];x.opts=Object.assign({budget:100,adults:1,children:0,crit:[],slots:"both",reuse:true,dessert:"no"},x.opts||{});return x}
@@ -1122,24 +1127,35 @@ const monthOf=w=>pd(w).getMonth()+1;
 const seasonOk=(rc,w)=>rc.items.every(([c])=>!ING[c].m||ING[c].m.includes(monthOf(w)));
 const passes=(rc,crit)=>CRIT.every(([k,,f])=>!crit.includes(k)||f(rc));
 /* plats déjà prévus dans les 4 semaines autour */
-function recent(plan,w){const s=new Set();for(const k in plan.weeks){const diff=Math.abs((pd(k)-pd(w))/864e5);if(k!==w&&diff<28)for(const n of [...plan.weeks[k].slots,...(plan.weeks[k].des||[])])if(n&&RECMAP[n])s.add(RECMAP[n].key)}return s}
+function recent(plan,w){const s=new Set();for(const k in plan.weeks){const diff=Math.abs((pd(k)-pd(w))/864e5);if(k!==w&&diff<28)for(const n of [...plan.weeks[k].slots,...(plan.weeks[k].des||[]),...(plan.weeks[k].des2||[])])if(n&&RECMAP[n])s.add(RECMAP[n].key)}return s}
 /* part de l'utilisateur : les légumes restent, le reste s'ajuste à son objectif */
 function factor(rc,goal){let veg=0,other=0;for(const [c,q] of rc.items){const k=ING[c].k*q/100;if(ING[c].fl.includes("v"))veg+=k;else other+=k}return Math.min(1.5,Math.max(.55,(goal-veg)/other))}
 function portion(rc,f){const o={k:0,p:0,g:0,f:0,list:[]};for(const [c,q] of rc.items){const i=ING[c],qq=i.fl.includes("v")?q:q*f;o.k+=i.k*qq/100;o.p+=i.p*qq/100;o.g+=i.g*qq/100;o.f+=i.f*qq/100;o.list.push([c,qq])}return o}
 const goalCache=new Map();
-function slotGoal(w,idx){const key=w+idx;if(goalCache.has(key))return goalCache.get(key);const d=addD(w,Math.floor(idx/2)),c=calc(d),sp=SPLITS[nbMeals(c.target)],s=sp.find(x=>x[0]===(idx%2?"di":"dj"));const ds=(((docs.plan||{}).weeks||{})[w]||{}).des,dr=ds&&RECMAP[ds[Math.floor(idx/2)]];
- /* sans collation prévue dans la journée, le dessert est retiré à parts égales du midi et du soir */
- const g=c.target*s[2]-(dr&&!sp.some(x=>x[0]==="co")?portion(dr,1).k/2:0);goalCache.set(key,g);return g}
+function slotGoal(w,idx){const key=w+idx;if(goalCache.has(key))return goalCache.get(key);const d=addD(w,Math.floor(idx/2)),c=calc(d),sp=SPLITS[nbMeals(c.target)],s=sp.find(x=>x[0]===(idx%2?"di":"dj"));const wk=(((docs.plan||{}).weeks||{})[w]||{}),day_=Math.floor(idx/2);
+ const dk=[wk.des,wk.des2].map(l=>l&&RECMAP[l[day_]]).filter(Boolean).map(x=>portion(x,1).k);
+ if(sp.some(x=>x[0]==="co"))dk.shift();
+ const g=c.target*s[2]-dk.reduce((t,k)=>t+k,0)/2;goalCache.set(key,g);return g}
 const mine=(rc,w,idx)=>portion(rc,factor(rc,slotGoal(w,idx)));
 /* quantités à acheter pour un plat : moi + autres adultes + enfants */
 function buy(rc,w,idx,o){const m=mine(rc,w,idx).list,others=o.adults-1+o.children*CHILD;return rc.items.map(([c,q],n)=>[c,m[n][1]+q*others])}
 const cost=(rc,w,idx,o)=>buy(rc,w,idx,o).reduce((s,[c,q])=>s+ING[c].e*q/1000,0);
 const desCost=(n,o)=>RECMAP[n].items.reduce((s,[c,q])=>s+ING[c].e*q/1000,0)*(o.adults+o.children*CHILD);
-const totalCost=(week,w)=>weekCost(week.slots,w,week.o)+(week.des||[]).reduce((s,n)=>s+(RECMAP[n]?desCost(n,week.o):0),0);
+const totalCost=(week,w)=>weekCost(week.slots,w,week.o)+[...(week.des||[]),...(week.des2||[])].reduce((s,n)=>s+(RECMAP[n]?desCost(n,week.o):0),0);
 const weekCost=(slots,w,o)=>slots.reduce((s,n,i)=>s+(n&&RECMAP[n]?cost(RECMAP[n],w,i,o):0),0);
 const active=o=>[...Array(14).keys()].filter(i=>o.slots==="both"||(o.slots==="dj")===(i%2===0));
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const mainOf=rc=>rc.items.reduce((b,[c])=>b||(/poulet|cuisse|dinde/.test(c)?"volaille":ING[c].fl.includes("r")?"rouge":ING[c].fl.includes("p")?"porc":ING[c].fl.includes("f")?"poisson":""),"")||"autre";
+function pickDesserts(plan,w,used){const o=plan.opts,nb=o.dessert==="two"?2:o.dessert==="yes"?1:0,out={des:[],des2:[]};if(!nb)return out;
+ const ok=SWEETS.filter(x=>passes(x,o.crit)&&seasonOk(x,w));
+ const simple=shuffle(ok.filter(x=>x.simple));let other=shuffle(ok.filter(x=>!x.simple&&!used.has(x.key)));if(other.length<7)other=shuffle(ok.filter(x=>!x.simple));
+ const fav=plan.favs.map(n=>RECMAP[n]).filter(x=>x&&x.type==="dessert"&&ok.includes(x)).slice(0,2);other=[...fav,...other.filter(x=>!fav.includes(x))];
+ /* petit budget : uniquement des desserts simples ; sinon moitié simples, moitié recettes */
+ let si=0,oi=0;const takeS=()=>simple[si++%simple.length],takeO=()=>other[oi++%other.length];
+ for(let d=0;d<7;d++){const tight=o.budget<=50||!other.length;
+  const a=!simple.length?takeO():tight?takeS():nb===2?takeS():(d%2?takeO():takeS());if(!a)break;out.des.push(a.n);
+  if(nb===2){let b=tight?takeS():takeO();if(b&&b.n===a.n)b=takeS();if(b)out.des2.push(b.n)}}
+ return out}
 function generate(plan,w){goalCache.clear();const o=plan.opts,used=recent(plan,w),slots=Array(14).fill(null),idxs=active(o),notes=[];
  const base=REC.filter(x=>passes(x,o.crit));
  let pool=shuffle(base.filter(x=>!used.has(x.key)&&seasonOk(x,w)));
@@ -1156,18 +1172,18 @@ function generate(plan,w){goalCache.clear();const o=plan.opts,used=recent(plan,w
    sc+=cost(x,w,i,o)/(o.budget/idxs.length)*.6;
    if(sc<bs){bs=sc;best=x}}
   if(best){slots[i]=best.n;chosen.add(best.key)}}
- let des=[];if(o.dessert==="yes"){let sw=shuffle(SWEETS.filter(x=>passes(x,o.crit)&&seasonOk(x,w)&&!used.has(x.key)));if(sw.length<7)sw=shuffle(SWEETS.filter(x=>passes(x,o.crit)&&seasonOk(x,w)));
-  const fav=sw.filter(x=>plan.favs.includes(x.n)).slice(0,2);des=[...fav,...sw.filter(x=>!fav.includes(x))].slice(0,7).map(x=>x.n)}
- const max=o.budget-des.reduce((t,n)=>t+desCost(n,o),0);
+ const {des,des2}=pickDesserts(plan,w,used);
+ const max=o.budget-[...des,...des2].reduce((t,n)=>t+desCost(n,o),0);
  /* ramener sous le budget en remplaçant les plats les plus chers */
- let guard=40;while(weekCost(slots,w,o)>max&&guard--){
+ let guard=120;while(weekCost(slots,w,o)>max&&guard--){
   const order=idxs.filter(i=>slots[i]&&!plan.favs.includes(slots[i])).sort((a,b)=>cost(RECMAP[slots[b]],w,b,o)-cost(RECMAP[slots[a]],w,a,o));
   let done=false;for(const i of order){const cur=cost(RECMAP[slots[i]],w,i,o);const cheaper=pool.filter(x=>!chosen.has(x.key)&&cost(x,w,i,o)<cur*.85);
-   if(cheaper.length){const x=shuffle(cheaper)[0];chosen.delete(RECMAP[slots[i]].key);slots[i]=x.n;chosen.add(x.key);done=true;break}}
+   if(cheaper.length){/* loin du budget : on pioche parmi les moins chers */
+    const far=weekCost(slots,w,o)>max*1.1,x=shuffle(far?cheaper.sort((p,q)=>cost(p,w,i,o)-cost(q,w,i,o)).slice(0,5):cheaper)[0];chosen.delete(RECMAP[slots[i]].key);slots[i]=x.n;chosen.add(x.key);done=true;break}}
   if(!done)break}
-return{slots,des,checked:{},notes,o:{adults:o.adults,children:o.children,budget:o.budget,slots:o.slots}}}
+return{slots,des,des2,checked:{},notes,o:{adults:o.adults,children:o.children,budget:o.budget,slots:o.slots}}}
 function shopping(week,w){const tot={};week.slots.forEach((n,i)=>{const rc=RECMAP[n];if(!rc)return;for(const [c,q] of buy(rc,w,i,week.o))tot[c]=(tot[c]||0)+q});
- for(const n of week.des||[])if(RECMAP[n])for(const [c,q] of RECMAP[n].items)tot[c]=(tot[c]||0)+q*(week.o.adults+week.o.children*CHILD);return tot}
+ for(const n of [...(week.des||[]),...(week.des2||[])])if(RECMAP[n])for(const [c,q] of RECMAP[n].items)tot[c]=(tot[c]||0)+q*(week.o.adults+week.o.children*CHILD);return tot}
 function qtyLabel(c,q){if(c==="oeuf")return Math.ceil(q/55)+" œufs";if(c==="tortilla")return Math.ceil(q/62-.2)+" wraps";if(c==="pizza")return Math.ceil(q/260-.1)+" pâte(s)";if(c==="brisee")return Math.ceil(q/230-.1)+" pâte(s)";if(c==="brick")return Math.ceil(q/18-.2)+" feuilles";
  if(c==="curry")return"à vérifier au placard";const g=q<100?Math.ceil(q/5)*5:Math.ceil(q/10)*10;return g>=1000?r1(Math.ceil(g/100)/10)+" kg":g+" g"}
 const RAYONS=["Fruits & légumes","Boucherie","Poissonnerie","Frais","Surgelés","Épicerie","Boulangerie"];
@@ -1182,7 +1198,7 @@ function vMenus(){goalCache.clear();const plan=planDoc(),o=plan.opts,thisW=monda
  <div class="grid2">${sel("pbudget","Budget de la semaine",BUDGETS,o.budget,v=>v+" €")}${sel("pslots","Repas à prévoir",["both","dj","di"],o.slots,v=>({both:"Midi et soir",dj:"Midi seulement",di:"Soir seulement"}[v]))}${sel("padults","Adultes (vous compris)",[1,2,3,4,5,6],o.adults)}${sel("pchildren","Enfants",[0,1,2,3,4,5,6],o.children)}</div>
  <label>Critères</label>${CRIT.map(([k,l])=>`<label class="row" style="color:inherit;font-size:15px"><input type="checkbox" class="pcrit" id="c_${k}" value="${k}"${o.crit.includes(k)?" checked":""}> ${l}</label>`).join("")}
  <label class="row" style="color:inherit;font-size:15px"><input type="checkbox" id="preuse"${o.reuse?" checked":""}> Faire revenir mes favoris ★ (4 maximum)</label>
- ${sel("pdessert","Desserts",["no","yes"],o.dessert,v=>({no:"Pas de dessert au planning",yes:"Un dessert par jour"}[v]))}</details>
+ ${sel("pdessert","Desserts",["no","yes","two"],o.dessert,v=>({no:"Pas de dessert au planning",yes:"Un dessert par jour",two:"Deux desserts par jour"}[v]))}</details>
  <div class="chips seg">${[["menu","Planning"],["list","Liste de courses"],["book","Recettes"]].map(([v,l])=>`<button data-a="pview" data-v="${v}" class="${planView===v?"on":""}">${l}</button>`).join("")}</div>
  <button class="pri wide" data-a="gen">${week?"Proposer un autre planning":"Créer mon planning"}</button>`;
  if(planView==="book")return h.slice(0,h.indexOf('<button class="pri wide" data-a="gen">'))+vBook(plan);
@@ -1193,8 +1209,8 @@ function vMenus(){goalCache.clear();const plan=planDoc(),o=plan.opts,thisW=monda
  if(planView==="list"){const tot=shopping(week,w);return h+RAYONS.map(ray=>{const l=Object.keys(tot).filter(c=>ING[c].ray===ray).sort((a,b)=>ING[a].n.localeCompare(ING[b].n,"fr"));return l.length?`<section class="card"><h2>${ray}</h2>${l.map(c=>`<label class="row item" style="color:inherit;font-size:15px;margin:0"><input type="checkbox" class="pbuy" value="${c}"${week.checked[c]?" checked":""}><span class="txt" style="${week.checked[c]?"text-decoration:line-through;opacity:.6":""}">${ING[c].n}</span><span class="num">${qtyLabel(c,tot[c])}</span></label>`).join("")}</section>`:""}).join("")+`<button class="wide" data-a="share">Envoyer ou copier la liste</button>`}
  return h+DAYS.map((day,d)=>{const rows=[0,1].map(m=>{const i=d*2+m,rc=RECMAP[week.slots[i]];if(!rc)return"";
    return `<div class="item" style="display:block"><div class="mute">${m?"Soir":"Midi"}</div><button class="pickr" data-a="recipe" data-v="${i}">${esc(rc.n)}</button><div class="row between"><span class="mute num">${r(mine(rc,w,i).k)} kcal pour vous · ${rc.t} min</span><span class="row"><button class="ic" data-a="pfav" data-v="${esc(rc.n)}" aria-label="Favori">${plan.favs.includes(rc.n)?"★":"☆"}</button><button data-a="swap" data-v="${i}">Changer</button></span></div></div>`}).join("");
-  const ds=(week.des||[])[d],dr=ds&&RECMAP[ds];
-  return rows?`<section class="card"><h2>${day} ${frD(addD(w,d),{day:"numeric",month:"short"})}</h2>${rows}${dr?`<div class="item" style="display:block"><div class="mute">Dessert</div><button class="pickr" data-a="sweet" data-v="${esc(dr.n)}">${esc(dr.n)}</button><div class="row between"><span class="mute num">${r(portion(dr,1).k)} kcal · ${dr.t} min</span><button data-a="dswap" data-v="${d}">Changer</button></div></div>`:""}</section>`:""}).join("")}
+  const dblock=[week.des,week.des2].map((l,num)=>{const dr=l&&RECMAP[l[d]];return dr?`<div class="item" style="display:block"><div class="mute">Dessert${week.des2&&week.des2.length?" "+(num+1):""}</div><button class="pickr" data-a="sweet" data-v="${esc(dr.n)}">${esc(dr.n)}</button><div class="row between"><span class="mute num">${r(portion(dr,1).k)} kcal · ${dr.t} min</span><button data-a="dswap" data-v="${d+7*num}">Changer</button></div></div>`:""}).join("");
+  return rows?`<section class="card"><h2>${day} ${frD(addD(w,d),{day:"numeric",month:"short"})}</h2>${rows}${dblock}</section>`:""}).join("")}
 
 function recipeSheet(i){const plan=planDoc(),week=plan.weeks[planWeek],rc=RECMAP[week.slots[i]],m=mine(rc,planWeek,i),all=buy(rc,planWeek,i,week.o),n=week.o.adults+week.o.children;
  sheetCtx={pi:i};
@@ -1215,7 +1231,7 @@ Object.assign(A,{
  pweek:v=>{planWeek=v;render()},pview:v=>{planView=v;render()},
  gen:()=>{const x=planDoc();x.weeks[planWeek]=generate(x,planWeek);planView="menu";savePlan(x);render();toast("Planning prêt")},
  recipe:v=>recipeSheet(+v),swap:v=>swapSheet(+v),
- choose:v=>{const x=planDoc();if(sheetCtx.des)x.weeks[planWeek].des[sheetCtx.pi]=v;else x.weeks[planWeek].slots[sheetCtx.pi]=v;x.weeks[planWeek].checked={};savePlan(x);close();render();toast("Repas remplacé, liste de courses mise à jour")},
+ choose:v=>{const x=planDoc();if(sheetCtx.des)x.weeks[planWeek][sheetCtx.pi<7?"des":"des2"][sheetCtx.pi%7]=v;else x.weeks[planWeek].slots[sheetCtx.pi]=v;x.weeks[planWeek].checked={};savePlan(x);close();render();toast("Repas remplacé, liste de courses mise à jour")},
  pfav:v=>{const x=planDoc();x.favs=x.favs.includes(v)?x.favs.filter(n=>n!==v):[...x.favs,v];savePlan(x);render()},
  eat:v=>{const i=+v,x=planDoc(),rc=RECMAP[x.weeks[planWeek].slots[i]],m=mine(rc,planWeek,i),d=addD(planWeek,Math.floor(i/2));
   if(d>today())return toast("Ce repas est prévu plus tard");const dd=day(d);dd.items.push({id:uid(),n:rc.n,m:i%2?"di":"dj",q:1,k:m.k,p:m.p,g:m.g,f:m.f,quickAdd:1,qt:"1 part"});put("d_"+d,dd);close();toast("Ajouté au journal")},
@@ -1243,9 +1259,10 @@ function sweetSheet(n){const rc=RECMAP[n],m=portion(rc,1);sheetCtx={rn:n};
  <section class="card"><h2>Ingrédients pour 1 personne</h2>${rc.items.map(([c,q])=>`<div class="item"><div class="txt">${ING[c].n}</div><span class="num">${r1(q)} g</span></div>`).join("")}</section>
  <section class="card"><h2>Préparation</h2><p style="white-space:pre-line">${esc(rc.prep)}</p></section>
  <button class="pri wide" data-a="eatOne" data-v="${esc(rc.n)}">J'ai mangé 1 portion : ajouter au journal</button>`)}
-function dswapSheet(d){const plan=planDoc(),week=plan.weeks[planWeek];sheetCtx={pi:d,des:true};
- const l=shuffle(SWEETS.filter(x=>passes(x,plan.opts.crit)&&seasonOk(x,planWeek)&&!week.des.includes(x.n))).slice(0,8);
- open(`<h2>Changer le dessert</h2><div class="card">${l.map(x=>`<div class="item"><button class="pickr grow" data-a="choose" data-v="${esc(x.n)}">${esc(x.n)}<div class="mute">${r(portion(x,1).k)} kcal · ${x.t} min</div></button></div>`).join("")}</div><button class="wide" data-a="dswap" data-v="${d}">D'autres propositions</button>`)}
+function dswapSheet(k){const plan=planDoc(),week=plan.weeks[planWeek],cur=(k<7?week.des:week.des2)[k%7];sheetCtx={pi:k,des:true};
+ const ok=SWEETS.filter(x=>passes(x,plan.opts.crit)&&seasonOk(x,planWeek)&&x.n!==cur&&x.n!==(week.des||[])[k%7]&&x.n!==(week.des2||[])[k%7]);
+ const l=[...shuffle(ok.filter(x=>x.simple)).slice(0,5),...shuffle(ok.filter(x=>!x.simple)).slice(0,5)];
+ open(`<h2>Changer le dessert</h2><div class="card">${l.map(x=>`<div class="item"><button class="pickr grow" data-a="choose" data-v="${esc(x.n)}">${esc(x.n)}<div class="mute">${r(portion(x,1).k)} kcal · ${x.t} min${x.simple?" · tout simple":""}</div></button></div>`).join("")}</div><button class="wide" data-a="dswap" data-v="${k}">D'autres propositions</button>`)}
 Object.assign(A,{btype:v=>{book.type=v;book.n=25;render()},bkind:v=>{book.kind=v;book.n=25;render()},more:()=>{book.n+=25;$("#bres").innerHTML=bookRows(planDoc())},
  sweet:v=>sweetSheet(v),dswap:v=>dswapSheet(+v),
  eatOne:v=>{const rc=RECMAP[v],m=portion(rc,1),dd=day(today());dd.items.push({id:uid(),n:rc.n,m:rc.type==="dessert"?"co":defaultMeal(),q:1,k:m.k,p:m.p,g:m.g,f:m.f,quickAdd:1,qt:"1 part"});put("d_"+today(),dd);close();toast("Ajouté au journal d'aujourd'hui")}});
