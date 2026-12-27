@@ -45,6 +45,7 @@ nav button{flex:1;border:0;background:none;font-size:11px;color:var(--mute);padd
 #toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;z-index:20;text-align:center}#toast[hidden]{display:none}
 .note{border-left:4px solid var(--warn);padding:6px 10px;background:var(--card);border-radius:8px;font-size:14px;margin:8px 0}
 svg{width:100%;height:auto;display:block}svg text{fill:var(--mute);font-size:11px}
+summary{cursor:pointer;min-height:28px}.pickr{border:0;background:none;padding:2px 0;min-height:36px;text-align:left;font-weight:600;text-decoration:underline;text-decoration-color:var(--line)}
 </style>
 </head>
 <body>
@@ -434,8 +435,8 @@ function close(){$("#sheet").hidden=true;$("#panel").innerHTML="";sheetCtx=null}
 function render(){
  if(!P()||editingProfile){$("#nav").hidden=true;$("#app").innerHTML=profileForm();return}
  $("#nav").hidden=false;
- $("#nav").innerHTML=[["jour","🍽️","Journal"],["idees","💡","Idées"],["add","➕","Ajouter"],["poids","⚖️","Poids"],["bilan","📊","Bilan"]].map(([k,i,l])=>`<button data-a="tab" data-v="${k}" class="${tab===k?"on":""}"><span aria-hidden="true">${i}</span>${l}</button>`).join("");
- $("#app").innerHTML=(saveErr?`<div class="note">${saveErr}</div>`:"")+({jour:vJour,idees:vIdees,poids:vPoids,bilan:vBilan}[tab])()}
+ $("#nav").innerHTML=[["jour","🍽️","Journal"],["idees","💡","Idées"],["add","➕","Ajouter"],["menus","🗓️","Menus"],["poids","⚖️","Poids"],["bilan","📊","Bilan"]].map(([k,i,l])=>`<button data-a="tab" data-v="${k}" class="${tab===k?"on":""}"><span aria-hidden="true">${i}</span>${l}</button>`).join("");
+ $("#app").innerHTML=(saveErr?`<div class="note">${saveErr}</div>`:"")+({jour:vJour,menus:vMenus,idees:vIdees,poids:vPoids,bilan:vBilan}[tab])()}
 
 function profileForm(){const p=P()||{sex:"F",act:"1.375",pace:.5,meals:0};
  const sel=(v,o)=>String(v)===String(o)?" selected":"";
@@ -655,7 +656,7 @@ document.addEventListener("change",async e=>{const id=e.target.id;
  if(id==="dayact"){const x=day(cur);x.act=e.target.value;put("d_"+cur,x);render()}
  if(id==="photo"&&e.target.files[0])readLabel(e.target.files[0]);
  if(id==="bar"&&e.target.files[0])readBar(e.target.files[0]);
- if(id==="imp"&&e.target.files[0]){try{const o=JSON.parse(await e.target.files[0].text());if(o.app!=="mon-deficit")throw 0;for(const k in o.docs)if(/^(profile|foods|weights|d_\d{4}-\d\d-\d\d)$/.test(k))put(k,o.docs[k]);editingProfile=false;render();toast("Données restaurées")}catch(x){toast("Fichier non reconnu")}}});
+ if(id==="imp"&&e.target.files[0]){try{const o=JSON.parse(await e.target.files[0].text());if(o.app!=="mon-deficit")throw 0;for(const k in o.docs)if(/^(profile|foods|weights|plan|d_\d{4}-\d\d-\d\d)$/.test(k))put(k,o.docs[k]);editingProfile=false;render();toast("Données restaurées")}catch(x){toast("Fichier non reconnu")}}});
 document.addEventListener("submit",e=>{e.preventDefault();if(e.target.id!=="pf")return;
  const v=id=>num($("#"+id).value),age=v("age"),height=v("height"),weight=v("weight"),goal=v("goal");
  if(age<10||age>100||height<120||height>230||weight<30||weight>350||goal<30||goal>350)return toast("Vérifiez âge, taille et poids");
@@ -664,6 +665,591 @@ document.addEventListener("submit",e=>{e.preventDefault();if(e.target.id!=="pf")
  put("profile",{sex:$("#sex").value,age,height,weight,goal,meals:v("meals"),act:$("#act").value,pace:v("pace")});
  if(changed){const w={e:{...((docs.weights||{}).e)}};w.e[today()]=weight;put("weights",w)}
  editingProfile=false;tab="jour";render();scrollTo(0,0)});
+
+let ING_EXTRA,ADV_RAW,DES_RAW;
+/* ---------- Menus : ingrédients achetés (crus) : code|nom|kcal|P|G|L|€ par kg|rayon|marques|mois de saison ---------- */
+/* marques : v légume (portion non réduite), m viande, r viande rouge, p porc, f poisson, s fruits de mer, h IG élevé */
+const ING_RAW=`poulet|Blanc de poulet|110|23|0|1.5|11|Boucherie|m
+cuisse|Cuisses de poulet (sans os, sans peau)|120|20|0|4.5|8|Boucherie|m
+dinde|Escalope de dinde|110|24|0|1.5|11|Boucherie|m
+hache|Steak haché 5 %|125|21|0|5|12|Boucherie|mr
+boeuf|Bœuf à mijoter|150|21|0|7|14|Boucherie|mr
+rumsteck|Rumsteck|135|22|0|5|19|Boucherie|mr
+veau|Sauté de veau|140|20|0|6|17|Boucherie|mr
+agneau|Gigot d'agneau|180|19|0|11|20|Boucherie|mr
+mignon|Filet mignon de porc|115|22|0|3|13|Boucherie|mp
+porc|Steak de porc (échine)|190|19|0|12|10|Boucherie|mp
+saucisse|Chipolatas|290|15|1|25|10|Boucherie|mp
+jambon|Jambon blanc|110|19|1|3|13|Frais|mp
+lardons|Lardons|290|16|1|25|9|Frais|mp
+magret|Magret de canard (sans peau)|130|20|0|5|22|Boucherie|m
+lapin|Lapin|140|21|0|6|14|Boucherie|m
+merguez|Merguez|280|15|2|24|12|Boucherie|mr
+cabillaud|Dos de cabillaud surgelé|80|18|0|0.7|15|Surgelés|f
+colin|Colin surgelé|80|18|0|0.8|9|Surgelés|f
+saumon|Pavé de saumon|200|20|0|13|22|Poissonnerie|f
+truite|Filet de truite|140|20|0|6|18|Poissonnerie|f
+thon|Thon au naturel (boîte)|110|26|0|1|13|Épicerie|f
+sardine|Sardines à l'huile (boîte)|220|24|0|13|12|Épicerie|f
+maquereau|Filets de maquereau (boîte)|210|19|1|14|11|Épicerie|f
+crevette|Crevettes décortiquées|80|18|0|1|18|Surgelés|s
+moules|Moules|80|12|3|2|5|Poissonnerie|s
+stjacques|Noix de Saint-Jacques surgelées|85|16|3|1|28|Surgelés|s
+oeuf|Œufs|145|12.5|0.7|10|5|Frais|
+tofu|Tofu nature|125|13|2|7|9|Frais|
+steakveg|Steak végétal|180|17|8|8|13|Frais|
+lentilles|Lentilles vertes sèches|340|25|50|1.5|3.5|Épicerie|
+corail|Lentilles corail|345|24|50|2|4.5|Épicerie|
+chiches|Pois chiches (boîte)|130|7|16|2.5|3.5|Épicerie|
+rouges|Haricots rouges (boîte)|110|8|15|0.6|3.5|Épicerie|
+blancs|Haricots blancs (boîte)|100|7|13|0.6|3.5|Épicerie|
+riz|Riz blanc|355|7|78|0.8|2.5|Épicerie|h
+basmati|Riz basmati complet|350|8|72|2.5|4|Épicerie|
+pates|Pâtes complètes|345|13|63|2.5|2.5|Épicerie|
+quinoa|Quinoa|370|14|60|6|8|Épicerie|
+boulgour|Boulgour|345|12|69|1.5|3.5|Épicerie|
+semoule|Semoule|355|12|71|1.5|2.5|Épicerie|h
+pdt|Pommes de terre|80|2|17|0.1|1.8|Fruits & légumes|h
+patate|Patates douces|85|1.6|18|0.1|3.5|Fruits & légumes|
+gnocchi|Gnocchis|170|4|36|0.5|4|Frais|h
+pain|Pain complet|240|9|43|3|5|Boulangerie|
+tortilla|Wraps de blé complet|290|9|46|7|6|Épicerie|
+pizza|Pâte à pizza|270|8|48|5|5|Frais|h
+brisee|Pâte brisée|420|6|45|24|5|Frais|h
+brick|Feuilles de brick|300|9|60|2|9|Frais|h
+courgette|Courgettes|18|1.2|2|0.3|3|Fruits & légumes|v|6,7,8,9
+aubergine|Aubergines|25|1|4|0.2|3.5|Fruits & légumes|v|6,7,8,9
+poivron|Poivrons|28|1|5|0.3|4|Fruits & légumes|v|6,7,8,9
+tomate|Tomates fraîches|20|0.9|3|0.2|3.5|Fruits & légumes|v|6,7,8,9
+concombre|Concombre|14|0.6|2.5|0.1|2.5|Fruits & légumes|v|5,6,7,8,9
+asperge|Asperges|22|2.4|2|0.2|9|Fruits & légumes|v|4,5,6
+radis|Radis|15|0.7|2|0.1|5|Fruits & légumes|v|3,4,5,6
+poireau|Poireaux|27|1.5|4|0.3|3|Fruits & légumes|v|1,2,3,4,9,10,11,12
+potimarron|Potimarron|45|1.5|8|0.5|3|Fruits & légumes|v|1,9,10,11,12
+butternut|Courge butternut|40|1|8|0.1|3|Fruits & légumes|v|1,2,9,10,11,12
+choufleur|Chou-fleur|25|2|3|0.3|3|Fruits & légumes|v|1,2,3,4,9,10,11,12
+chou|Chou vert|28|2|4|0.3|2|Fruits & légumes|v|1,2,3,10,11,12
+bruxelles|Choux de Bruxelles|40|3|4|0.5|4|Fruits & légumes|v|1,2,10,11,12
+endive|Endives|17|1|2.5|0.1|3.5|Fruits & légumes|v|1,2,3,4,10,11,12
+fenouil|Fenouil|22|1|3|0.2|4|Fruits & légumes|v|1,2,6,7,8,9,10,11,12
+navet|Navets|22|0.8|3.5|0.1|3|Fruits & légumes|v|1,2,3,4,10,11,12
+celeri|Céleri-rave|35|1.4|5|0.3|3|Fruits & légumes|v|1,2,3,10,11,12
+carotte|Carottes|36|0.8|7|0.2|1.6|Fruits & légumes|v|
+oignon|Oignons|40|1.1|8|0.1|2.2|Fruits & légumes|v|
+champi|Champignons de Paris|22|3|1|0.3|6|Fruits & légumes|v|
+salade|Salade verte|15|1.3|1.5|0.2|6|Fruits & légumes|v|
+brocoli|Brocolis surgelés|30|3|3|0.4|3.5|Surgelés|v|
+haricot|Haricots verts surgelés|30|2|4|0.2|3|Surgelés|v|
+epinard|Épinards surgelés|25|3|1|0.4|3|Surgelés|v|
+pois|Petits pois surgelés|75|5.5|10|0.4|3.5|Surgelés|v|
+julienne|Julienne de légumes surgelée|30|1|5|0.3|3.5|Surgelés|v|
+wok|Légumes pour wok surgelés|35|2|5|0.4|4|Surgelés|v|
+coulis|Coulis de tomate|35|1.6|6|0.2|2.5|Épicerie|v|
+ratatouille|Ratatouille Cassegrain|72|1.3|5.7|4.1|9|Épicerie|v|
+mais|Maïs doux (boîte)|90|3|15|1.5|5|Épicerie|
+betterave|Betteraves cuites|45|1.7|8|0.2|3.5|Frais|v|
+pomme|Pommes|53|0.3|12|0.2|2.8|Fruits & légumes|v|
+huile|Huile d'olive|900|0|0|100|10|Épicerie|
+creme|Crème légère 15 %|170|2.8|4|15|4.5|Frais|
+coco|Lait de coco allégé|90|1|2|9|6|Épicerie|
+lait|Lait demi-écrémé|46|3.3|4.8|1.6|1.1|Frais|
+skyr|Skyr ou fromage blanc 0 %|55|9|4|0.2|4|Frais|
+emmental|Emmental râpé|375|28|0|29|10|Frais|
+parmesan|Parmesan|400|35|0|29|20|Frais|
+feta|Feta|270|15|1|23|13|Frais|
+mozza|Mozzarella|250|18|1|19|9|Frais|
+chevre|Chèvre frais|200|11|3|16|13|Frais|
+moutarde|Moutarde|150|8|5|11|4|Épicerie|
+soja|Sauce soja|60|8|6|0|8|Épicerie|
+curry|Curry (épice)|330|13|40|14|25|Épicerie|
+pesto|Pesto|450|5|6|45|12|Épicerie|
+olive|Olives|150|1|1|15|9|Épicerie|
+noix|Noix|690|15|7|65|16|Épicerie|
+pruneau|Pruneaux|240|2|57|0.4|9|Épicerie|
+miel|Miel|320|0.4|80|0|10|Épicerie|`;
+
+/* ---------- Recettes : nom|minutes|ingrédients pour 1 adulte (g crus)|préparation ---------- */
+const REC_RAW=`Poulet rôti, pommes de terre et carottes|50|cuisse 160,pdt 180,carotte 150,huile 8|Couper les légumes, les huiler avec le poulet et du thym. 45 min à 200 °C.
+Poulet moutarde, riz et haricots verts|30|poulet 130,moutarde 15,creme 30,basmati 55,haricot 200|Dorer le poulet, ajouter moutarde et crème, laisser 8 min. Servir avec riz et haricots.
+Curry de poulet au coco|35|poulet 130,coco 60,curry 3,oignon 50,basmati 55,carotte 100|Faire revenir oignon, poulet et curry. Ajouter carottes et coco, mijoter 20 min. Servir avec le riz.
+Poulet basquaise|45|cuisse 160,poivron 150,tomate 150,oignon 60,huile 5,basmati 55|Dorer le poulet, ajouter les légumes en lanières et mijoter 35 min.
+Wok de poulet au soja|20|poulet 130,wok 250,soja 15,huile 5,pates 55|Saisir le poulet, ajouter les légumes puis le soja. Mélanger aux pâtes cuites.
+Poulet au citron et brocolis|30|poulet 140,brocoli 250,huile 8,boulgour 60|Mariner le poulet au citron, le poêler. Brocolis vapeur et boulgour.
+Émincé de poulet aux champignons|25|poulet 130,champi 200,creme 40,pates 65|Poêler champignons puis poulet, lier à la crème. Servir avec les pâtes.
+Couscous au poulet|60|cuisse 150,semoule 70,carotte 100,navet 100,chiches 60,coulis 60|Mijoter poulet et légumes avec ras-el-hanout 40 min. Gonfler la semoule.
+Salade de poulet, quinoa et pomme|20|poulet 120,quinoa 55,pomme 100,salade 60,noix 10,huile 6|Cuire quinoa et poulet, assembler froid avec la pomme en dés.
+Poulet au potimarron|45|cuisse 160,potimarron 300,oignon 50,huile 8,basmati 45|Rôtir potimarron et poulet 35 min à 200 °C. Servir avec un peu de riz.
+Fajitas de poulet|30|poulet 120,tortilla 62,poivron 120,oignon 60,skyr 40,salade 40|Saisir poulet et légumes épicés, garnir les wraps avec le skyr.
+Poulet, poireaux et crème|35|poulet 130,poireau 250,creme 40,moutarde 8,basmati 55|Fondre les poireaux 15 min, ajouter poulet doré et crème.
+Parmentier de poulet à la patate douce|50|poulet 130,patate 250,lait 40,oignon 40,emmental 15|Hacher le poulet cuit avec l'oignon, couvrir de purée, gratiner 20 min.
+Escalope de dinde, purée de céleri|40|dinde 140,celeri 250,lait 60,haricot 100,huile 6|Cuire le céleri 20 min et mixer au lait. Poêler la dinde.
+Dinde au curry et lentilles corail|30|dinde 110,corail 45,coulis 120,curry 3,epinard 100,coco 40|Mijoter les lentilles avec coulis et curry 15 min, ajouter dinde et épinards.
+Rouleaux de dinde au chèvre, julienne|35|dinde 130,chevre 25,julienne 250,basmati 45|Rouler le chèvre dans la dinde, cuire 20 min au four sur la julienne.
+Sauté de dinde aux poivrons|30|dinde 130,poivron 180,oignon 60,coulis 60,basmati 55,huile 5|Dorer la dinde, ajouter poivrons et coulis, 15 min.
+Steak haché, frites au four, salade|40|hache 125,pdt 250,huile 10,salade 60|Frites huilées 35 min à 210 °C. Steak à la poêle 3 min par face.
+Spaghettis bolognaise|30|hache 110,pates 70,coulis 150,carotte 50,oignon 50,parmesan 8|Revenir oignon, carotte et viande, ajouter le coulis 15 min.
+Hachis parmentier léger|50|hache 110,pdt 250,lait 60,oignon 50,carotte 50,emmental 15|Viande aux légumes au fond, purée dessus, 20 min au four.
+Chili con carne|40|hache 100,rouges 100,coulis 150,poivron 80,oignon 50,basmati 40|Revenir viande et légumes, mijoter 25 min avec épices.
+Boulettes de bœuf à la tomate|35|hache 120,oeuf 15,coulis 180,oignon 50,semoule 60|Former les boulettes, les dorer, finir 15 min dans la sauce.
+Courgettes farcies|50|hache 110,courgette 300,oignon 50,coulis 100,basmati 40,emmental 15|Évider, farcir, cuire 35 min à 190 °C.
+Burger maison et crudités|25|hache 120,pain 80,emmental 20,tomate 60,salade 40,carotte 80|Cuire le steak, garnir le pain toasté, carottes râpées à côté.
+Bœuf bourguignon léger|150|boeuf 140,carotte 150,champi 80,oignon 60,pdt 150,huile 5|Dorer le bœuf, mouiller, mijoter 2 h avec les légumes.
+Bœuf carottes|150|boeuf 140,carotte 250,oignon 60,pdt 120,huile 5|Mijoter 2 h 30 à feu doux (45 min en autocuiseur).
+Pot-au-feu|160|boeuf 140,poireau 150,carotte 120,navet 100,pdt 120,moutarde 5|Cuire la viande 2 h, ajouter les légumes pour la dernière heure.
+Bœuf sauté aux brocolis|20|rumsteck 120,brocoli 250,soja 15,huile 5,basmati 55|Saisir le bœuf 2 min, réserver, cuire les brocolis, réunir avec le soja.
+Rumsteck, gratin de chou-fleur|40|rumsteck 130,choufleur 300,lait 80,emmental 20|Gratiner le chou-fleur 15 min, saisir la viande.
+Wraps de bœuf aux crudités|20|rumsteck 100,tortilla 62,carotte 80,salade 50,skyr 40|Saisir le bœuf en lamelles et garnir les wraps.
+Tajine de bœuf aux pruneaux|140|boeuf 130,pruneau 30,oignon 100,carotte 120,semoule 55|Mijoter 2 h avec cannelle et cumin.
+Sauté de veau Marengo|80|veau 140,coulis 120,champi 100,carotte 80,oignon 50,basmati 55|Dorer le veau, ajouter tomate et légumes, mijoter 1 h.
+Blanquette de veau légère|100|veau 140,carotte 120,poireau 120,champi 80,creme 40,basmati 55|Pocher veau et légumes 1 h 15, lier le bouillon à la crème.
+Veau aux champignons, haricots verts|70|veau 140,champi 150,creme 30,haricot 200,pdt 120|Mijoter le veau et les champignons 50 min.
+Osso buco de veau aux légumes|110|veau 150,coulis 120,carotte 100,fenouil 100,pates 50|Mijoter 1 h 30 avec zeste d'orange.
+Gigot d'agneau, flageolets|60|agneau 120,blancs 150,tomate 80,haricot 150|Rôtir l'agneau, réchauffer les haricots à l'ail.
+Couscous merguez|45|merguez 80,semoule 65,courgette 120,carotte 100,chiches 60,coulis 60|Mijoter les légumes, griller les merguez à part.
+Navarin d'agneau|90|agneau 130,carotte 120,navet 120,pois 80,pdt 120,coulis 40|Dorer l'agneau puis mijoter 1 h avec les légumes.
+Filet mignon moutarde, pommes au four|45|mignon 130,moutarde 12,pdt 200,haricot 150,huile 6|Saisir puis enfourner 20 min. Pommes de terre 35 min à 200 °C.
+Filet mignon aux pommes|40|mignon 130,pomme 120,oignon 60,creme 30,patate 180|Rôtir le mignon avec pommes et oignons, purée de patate douce.
+Porc au caramel léger|30|mignon 130,soja 15,miel 10,oignon 60,wok 200,basmati 55|Caraméliser miel et soja, enrober la viande, servir avec légumes.
+Steak de porc, lentilles|45|porc 120,lentilles 55,carotte 80,oignon 50,moutarde 8|Cuire les lentilles 30 min, griller le porc.
+Chipolatas, choux de Bruxelles|35|saucisse 90,bruxelles 200,pdt 150,moutarde 8|Blanchir les choux, les dorer avec les saucisses.
+Saucisses aux lentilles|45|saucisse 90,lentilles 60,carotte 100,oignon 50|Mijoter lentilles et légumes 30 min avec les saucisses.
+Potée au chou|90|saucisse 80,jambon 40,chou 250,carotte 100,pdt 150|Cuire chou et légumes 1 h 15 avec les viandes.
+Endives au jambon gratinées|50|jambon 80,endive 300,lait 150,emmental 30,pdt 100|Rouler les endives cuites dans le jambon, napper, gratiner 25 min.
+Gratin de chou-fleur au jambon|35|jambon 90,choufleur 350,lait 120,emmental 30,pain 40|Précuire le chou-fleur, assembler, gratiner 15 min.
+Poireaux, jambon et œuf mollet|30|jambon 80,poireau 300,oeuf 55,creme 30,pain 50|Fondre les poireaux, ajouter jambon et crème, œuf 6 min.
+Coquillettes jambon et petits pois|20|jambon 80,pates 70,pois 100,creme 20,emmental 15|Cuire pâtes et pois ensemble, mélanger le reste.
+Carbonara légère|20|lardons 40,oeuf 55,pates 75,parmesan 12,champi 100|Mélanger œuf et parmesan hors du feu avec les pâtes et les lardons.
+Tartiflette allégée|60|lardons 40,pdt 220,oignon 80,chevre 30,creme 30,salade 60|Assembler et gratiner 30 min.
+Magret, purée de céleri|40|magret 130,celeri 250,lait 50,salade 40,huile 4|Cuire le magret 8 + 3 min, mixer le céleri.
+Magret au miel, patates douces|40|magret 130,miel 8,patate 220,haricot 150|Rôtir les patates douces, laquer le magret.
+Lapin à la moutarde|70|lapin 160,moutarde 15,creme 30,champi 120,pdt 160|Dorer puis mijoter 50 min.
+Lapin aux pruneaux|80|lapin 160,pruneau 30,oignon 80,carotte 100,boulgour 50|Mijoter 1 h à couvert.
+Cabillaud, fondue de poireaux|30|cabillaud 150,poireau 250,creme 30,basmati 55|Fondre les poireaux, poser le poisson dessus, couvrir 10 min.
+Cabillaud au four, pommes et brocolis|35|cabillaud 150,pdt 180,brocoli 200,huile 10|Four 200 °C : pommes de terre 30 min, poisson 12 min.
+Colin à la provençale|30|colin 160,coulis 120,olive 15,oignon 50,basmati 55|Couvrir le poisson de sauce, 20 min au four.
+Colin pané maison, haricots verts|30|colin 150,oeuf 20,pain 30,haricot 200,pdt 150,huile 8|Paner avec pain mixé, dorer à la poêle.
+Curry de colin au coco|25|colin 150,coco 60,curry 3,julienne 200,basmati 55|Mijoter la julienne dans le coco, pocher le poisson 8 min.
+Saumon, quinoa et courgettes|25|saumon 120,quinoa 55,courgette 250,huile 4|Poêler le saumon côté peau, sauter les courgettes.
+Saumon en papillote, fenouil|30|saumon 120,fenouil 250,basmati 55|Papillote au citron, 20 min à 190 °C.
+Saumon teriyaki et légumes|20|saumon 120,soja 15,miel 6,wok 250,pates 50|Laquer le saumon, sauter les légumes.
+Pâtes au saumon et épinards|20|saumon 100,pates 65,epinard 150,creme 30|Fondre les épinards, ajouter saumon en dés et crème.
+Truite, lentilles au citron|40|truite 130,lentilles 50,carotte 100,huile 6|Cuire les lentilles, poêler la truite.
+Truite aux amandes de saison, pommes vapeur|30|truite 140,pdt 180,haricot 200,noix 10,huile 5|Poêler la truite, parsemer de noix concassées.
+Salade niçoise|20|thon 100,oeuf 55,haricot 120,pdt 150,tomate 100,olive 15,huile 8|Cuire pommes, haricots et œuf, assembler.
+Salade de thon et lentilles|35|thon 90,lentilles 55,tomate 100,oignon 30,huile 8,salade 40|Cuire les lentilles, assaisonner tiède.
+Pâtes au thon et tomate|20|thon 90,pates 70,coulis 150,olive 15,oignon 40|Sauce thon-tomate 10 min, mêler aux pâtes.
+Pizza thon et légumes|30|thon 60,pizza 100,coulis 60,mozza 40,champi 60,salade 40|Garnir la pâte, 15 min à 230 °C.
+Rillettes de sardines et crudités|15|sardine 80,skyr 40,pain 80,carotte 100,concombre 100,salade 40|Écraser sardines et skyr avec citron, servir avec crudités.
+Salade de maquereau et pommes de terre|30|maquereau 90,pdt 200,betterave 100,oignon 20,moutarde 8,skyr 30|Assembler tiède avec la sauce skyr-moutarde.
+Wok de crevettes aux légumes|20|crevette 130,wok 250,soja 15,huile 5,basmati 55|Saisir les crevettes 3 min, ajouter les légumes.
+Curry de crevettes|25|crevette 130,coco 60,curry 3,coulis 80,epinard 100,basmati 55|Mijoter la sauce, ajouter les crevettes à la fin.
+Moules marinières et frites au four|40|moules 350,oignon 60,pdt 200,huile 8|Frites au four, moules ouvertes à couvert avec l'oignon.
+Risotto aux Saint-Jacques|40|stjacques 100,riz 60,poireau 150,parmesan 10,huile 5|Cuire le riz au bouillon, saisir les noix 1 min par face.
+Pâtes aux crevettes et brocolis|20|crevette 110,pates 65,brocoli 200,creme 20,huile 4|Cuire ensemble pâtes et brocolis, ajouter les crevettes.
+Brick au thon et salade|30|thon 70,brick 36,oeuf 55,salade 80,huile 8,carotte 80|Farcir les feuilles, dorer au four 15 min.
+Omelette aux champignons, salade|15|oeuf 120,champi 200,salade 60,pain 50,huile 6|Poêler les champignons, verser les œufs battus.
+Omelette fromage et épinards|15|oeuf 110,epinard 150,emmental 20,pain 50,huile 4|Faire fondre les épinards, ajouter œufs et fromage.
+Tortilla aux pommes de terre|40|oeuf 110,pdt 200,oignon 80,huile 10,salade 60|Cuire pommes de terre et oignons, ajouter les œufs, retourner.
+Shakshuka|25|oeuf 110,coulis 200,poivron 100,oignon 60,feta 25,pain 60|Pocher les œufs dans la sauce aux poivrons.
+Œufs à la florentine|30|oeuf 110,epinard 300,lait 80,emmental 20,pain 50|Épinards, œufs dessus, béchamel légère, 10 min au four.
+Œufs cocotte aux poireaux|30|oeuf 110,poireau 250,creme 30,pain 60|Fondue de poireaux en ramequins, œuf, 12 min au bain-marie.
+Ratatouille aux œufs|15|ratatouille 250,oeuf 110,pain 60|Réchauffer, casser les œufs, couvrir 5 min.
+Quiche poireaux-chèvre, salade|50|brisee 50,oeuf 55,lait 80,poireau 200,chevre 30,salade 60|Garnir la pâte, 35 min à 190 °C.
+Frittata de légumes d'hiver|30|oeuf 120,butternut 150,oignon 60,feta 25,salade 60,pain 40|Rôtir la courge, couvrir d'œufs, finir au four.
+Riz sauté aux œufs et légumes|20|oeuf 80,basmati 60,julienne 200,pois 60,soja 12,huile 6|Sauter le riz cuit avec légumes et œufs.
+Gratin de courgettes au chèvre|40|courgette 350,oeuf 80,chevre 40,lait 60,pain 50|Mélanger et gratiner 25 min.
+Salade grecque et pois chiches|10|chiches 120,feta 40,concombre 150,tomate 150,olive 15,huile 6,pain 40|Tout couper et assaisonner.
+Curry de pois chiches et épinards|25|chiches 150,epinard 150,coulis 150,coco 40,curry 3,basmati 45|Mijoter 15 min et servir avec le riz.
+Couscous de légumes aux pois chiches|40|semoule 65,chiches 130,carotte 120,navet 100,courgette 100,coulis 60,huile 5|Mijoter les légumes avec ras-el-hanout.
+Houmous maison, crudités et pain|10|chiches 140,huile 10,skyr 30,carotte 120,concombre 120,pain 60|Mixer pois chiches, huile, citron et skyr.
+Tajine de pois chiches et butternut|40|chiches 140,butternut 250,oignon 60,pruneau 20,boulgour 45,huile 6|Mijoter avec cumin et cannelle 30 min.
+Pois chiches rôtis, chou-fleur au curry|35|chiches 140,choufleur 300,curry 3,huile 10,skyr 50,basmati 30|Rôtir 25 min à 210 °C, sauce skyr.
+Dahl de lentilles corail|30|corail 70,coco 50,coulis 100,oignon 50,curry 3,basmati 40|Cuire les lentilles 20 min dans la sauce.
+Lentilles bolognaise|35|lentilles 45,pates 60,coulis 180,carotte 80,oignon 50,parmesan 8|Cuire les lentilles dans le coulis, servir sur les pâtes.
+Salade de lentilles, chèvre et betterave|35|lentilles 65,chevre 35,betterave 150,noix 10,huile 6,salade 40|Assembler les lentilles tièdes avec le reste.
+Soupe de lentilles corail et carottes|30|corail 65,carotte 200,oignon 50,coco 30,pain 40|Cuire 20 min et mixer.
+Parmentier de lentilles|50|lentilles 55,pdt 220,lait 50,carotte 80,oignon 50,emmental 20|Lentilles au fond, purée dessus, gratiner.
+Chili végétarien|35|rouges 150,mais 60,coulis 150,poivron 100,oignon 50,basmati 40,huile 5|Mijoter 25 min avec cumin et paprika.
+Quesadillas haricots rouges et maïs|20|tortilla 62,rouges 80,mais 50,emmental 30,salade 60,tomate 60|Garnir, plier, dorer à la poêle.
+Burger végétal et patates douces|35|steakveg 90,pain 70,patate 180,salade 40,oignon 30,moutarde 6|Frites de patate douce au four, steak à la poêle.
+Haricots blancs à la tomate et œuf|25|blancs 180,coulis 150,oignon 50,oeuf 55,pain 50,huile 5|Mijoter les haricots, ajouter un œuf.
+Cassoulet végétarien|45|blancs 180,carotte 100,coulis 100,oignon 60,pain 30,huile 10|Mijoter puis gratiner avec la chapelure.
+Tofu sauté au soja et brocolis|20|tofu 140,brocoli 250,soja 15,basmati 55,huile 6|Dorer le tofu en dés, ajouter les brocolis.
+Curry de tofu et légumes|30|tofu 130,coco 60,curry 3,julienne 250,basmati 50|Dorer le tofu, mijoter avec coco et légumes.
+Wok de tofu aux nouilles complètes|20|tofu 130,wok 250,pates 55,soja 15,huile 5|Sauter tofu et légumes, mêler aux pâtes.
+Bolognaise de tofu|30|tofu 120,pates 65,coulis 180,carotte 70,oignon 50,parmesan 8|Émietter le tofu, le dorer, ajouter la sauce.
+Pâtes au pesto et brocolis|20|pates 75,brocoli 250,pesto 20,parmesan 12,pois 60|Cuire ensemble, mêler au pesto.
+Pâtes aux champignons et épinards|20|pates 75,champi 200,epinard 100,creme 30,parmesan 15|Poêler, ajouter crème et pâtes.
+Pâtes arrabiata à la mozzarella|20|pates 75,coulis 200,oignon 40,mozza 60,huile 4,salade 40|Sauce pimentée, mozzarella au dernier moment.
+Risotto aux champignons|40|riz 70,champi 200,oignon 50,parmesan 20,huile 5,salade 40|Mouiller peu à peu au bouillon.
+Risotto de quinoa au potimarron|35|quinoa 70,potimarron 250,oignon 50,parmesan 20,huile 5|Cuire le quinoa avec la courge en dés.
+Gnocchis poêlés aux épinards et feta|20|gnocchi 180,epinard 200,feta 40,huile 6|Dorer les gnocchis, ajouter épinards et feta.
+Gnocchis à la tomate et mozzarella|25|gnocchi 180,coulis 180,mozza 60,salade 50|Mélanger et gratiner 10 min.
+Pizza aux légumes et mozzarella|30|pizza 110,coulis 60,mozza 60,champi 80,poivron 60,olive 10|Garnir, 15 min à 230 °C.
+Tarte fine aux poireaux et moutarde|45|brisee 55,poireau 250,moutarde 8,oeuf 55,skyr 60,salade 50|Fondre les poireaux, garnir, 30 min.
+Velouté de potimarron, tartines chèvre|35|potimarron 350,oignon 50,chevre 40,pain 70,noix 8|Cuire 20 min, mixer, tartines gratinées.
+Soupe de légumes, œuf et pain|40|carotte 120,poireau 120,navet 80,pdt 100,oeuf 110,pain 50|Cuire 30 min, mixer, servir avec œufs durs.
+Soupe à l'oignon gratinée|45|oignon 250,pain 70,emmental 40,huile 6,salade 60|Caraméliser les oignons, mouiller, gratiner.
+Velouté de butternut et lentilles corail|35|butternut 300,corail 50,coco 30,oignon 40,pain 40|Cuire 25 min et mixer.
+Soupe de poireaux-pommes de terre, jambon|35|poireau 200,pdt 180,jambon 80,skyr 40,pain 40|Cuire 25 min, mixer, jambon en dés.
+Minestrone aux haricots blancs|40|blancs 120,carotte 80,poireau 80,coulis 80,pates 30,parmesan 12,huile 5|Mijoter 30 min.
+Soupe de brocolis au chèvre|25|brocoli 300,pdt 100,chevre 40,pain 60,oeuf 55|Cuire, mixer avec le chèvre.
+Soupe asiatique au poulet|30|poulet 90,pates 40,julienne 200,champi 80,soja 12|Cuire les légumes dans le bouillon, ajouter poulet émincé et pâtes.
+Soupe de poisson et légumes|35|colin 130,carotte 100,fenouil 100,coulis 80,pdt 120,pain 30|Cuire les légumes, pocher le poisson.
+Soupe chou-fleur et saumon fumant|30|saumon 80,choufleur 300,pdt 80,creme 20,pain 40|Mixer le chou-fleur, ajouter le saumon émietté.
+Gratin de butternut à la feta|45|butternut 350,feta 50,oeuf 55,lait 60,pain 40|Précuire la courge, gratiner 20 min.
+Butternut rôti, quinoa et noix|40|butternut 250,quinoa 60,feta 30,noix 12,huile 6,salade 40|Rôtir 30 min et mélanger.
+Buddha bowl d'hiver|30|quinoa 55,chiches 100,carotte 100,betterave 100,chou 80,skyr 40,huile 6|Râper les légumes, assembler avec sauce skyr.
+Boulgour aux légumes et feta|25|boulgour 70,julienne 200,feta 45,olive 10,huile 6|Cuire le boulgour, ajouter les légumes.
+Gratin de pâtes au chou-fleur|35|pates 55,choufleur 250,lait 100,emmental 30|Cuire, napper et gratiner 15 min.
+Endives gratinées au chèvre et noix|40|endive 300,chevre 45,noix 12,lait 80,oeuf 55,pain 50|Braiser les endives puis gratiner.
+Galettes de lentilles et salade de chou|40|corail 60,oeuf 30,oignon 40,chou 120,skyr 60,huile 8,pain 30|Cuire, mixer, former des galettes et dorer.
+Purée de patate douce, œufs et brocolis|30|patate 250,oeuf 110,brocoli 200,huile 6|Purée, œufs au plat, brocolis vapeur.
+Poêlée de champignons, pommes de terre et œuf|30|champi 250,pdt 200,oeuf 110,huile 8,salade 40|Dorer les pommes de terre, ajouter champignons et œufs.
+Cari de haricots rouges et patate douce|35|rouges 130,patate 180,coco 50,coulis 80,curry 3,epinard 80|Mijoter 25 min.
+Flan de légumes au parmesan|45|julienne 300,oeuf 110,lait 100,parmesan 15,pain 50|Mélanger en moules, 30 min à 180 °C.
+Wraps aux œufs et crudités|20|tortilla 62,oeuf 110,carotte 80,salade 50,skyr 40,emmental 15|Garnir les wraps.
+Crumble salé de courge et noix|45|potimarron 300,pain 40,parmesan 20,noix 15,oeuf 55|Courge cuite, crumble dessus, 20 min.
+Fondue d'endives et pois chiches au miel|30|endive 300,chiches 130,miel 8,feta 30,boulgour 40,huile 5|Braiser les endives, ajouter pois chiches.
+Tian de légumes d'été et mozzarella|60|courgette 150,aubergine 120,tomate 150,mozza 60,huile 8,pain 50|Trancher et cuire 45 min à 190 °C.
+Taboulé aux pois chiches|20|boulgour 60,chiches 100,tomate 150,concombre 120,huile 10,feta 25|Gonfler le boulgour, ajouter les légumes et la menthe.
+Salade de pâtes, tomate et mozzarella|20|pates 65,tomate 180,mozza 60,pesto 12,salade 40|Servir froid.
+Aubergines à la parmesane|60|aubergine 300,coulis 150,mozza 60,parmesan 15,pain 40,huile 6|Griller les aubergines, monter en couches, gratiner.
+Poivrons farcis au quinoa et feta|50|poivron 250,quinoa 55,feta 45,coulis 80,huile 6|Farcir et cuire 30 min.
+Salade d'asperges, œufs et pommes de terre|30|asperge 200,oeuf 110,pdt 150,huile 8,salade 50|Cuire et assaisonner à la moutarde.`;
+ING_EXTRA=`farine|Farine (complète ou T65)|350|11|70|1.5|1.5|Épicerie|h
+sucre|Sucre|400|0|100|0|1.5|Épicerie|h
+avoine|Flocons d'avoine|370|13|59|7|3|Épicerie|
+amande|Poudre d'amandes|620|22|5|54|14|Épicerie|
+amandes|Amandes|620|21|9|52|14|Épicerie|
+cacao|Cacao non sucré|350|22|12|21|14|Épicerie|
+choco|Chocolat noir 70 %|575|8|35|43|12|Épicerie|
+yaourt|Yaourt nature|58|4|5|2|2.2|Frais|
+ricotta|Ricotta|150|9|4|11|8|Frais|
+beurre|Beurre|745|0.7|0.6|82|10|Frais|
+maizena|Fécule de maïs|350|0.3|86|0|5|Épicerie|h
+semoulef|Semoule fine|355|12|71|1.5|2.5|Épicerie|h
+rizrond|Riz rond|355|7|78|0.8|3|Épicerie|h
+compote|Compote sans sucres ajoutés|50|0.3|11|0.2|3.5|Épicerie|
+coco_r|Noix de coco râpée|660|7|7|64|10|Épicerie|
+gelatine|Gélatine (feuilles)|340|85|0|0|60|Épicerie|mp
+banane|Bananes|90|1.1|20|0.3|2|Fruits & légumes|
+poire|Poires|55|0.4|12|0.3|3|Fruits & légumes||1,2,8,9,10,11,12
+orange|Oranges|47|0.9|9|0.2|2.5|Fruits & légumes||1,2,3,12
+clementine|Clémentines|47|0.8|9|0.2|3|Fruits & légumes||1,2,11,12
+kiwi|Kiwis|60|1.1|11|0.6|4|Fruits & légumes||1,2,3,4,11,12
+citron|Citrons|30|0.8|3|0.3|3.5|Fruits & légumes|v
+fraise|Fraises|33|0.7|6|0.3|8|Fruits & légumes||4,5,6,7
+abricot|Abricots|47|0.9|9|0.2|4|Fruits & légumes||6,7,8
+peche|Pêches|42|0.9|9|0.1|4|Fruits & légumes||6,7,8,9
+prune|Prunes|50|0.7|11|0.2|4|Fruits & légumes||7,8,9
+framboise|Framboises surgelées|45|1.2|5|0.6|10|Surgelés|
+myrtille|Myrtilles surgelées|57|0.7|12|0.3|10|Surgelés|
+mangue|Mangue surgelée|65|0.6|14|0.3|8|Surgelés|
+rouges_f|Fruits rouges surgelés|45|1|7|0.3|8|Surgelés|`;
+
+/* ---------- plats du quotidien déclinés : protéine x préparation x légume x accompagnement ---------- */
+/* code:[nom, grammes, familles, cuisson, minutes] */
+const PROT={poulet:["Poulet",130,"vol","Couper le poulet en morceaux et le dorer 8 à 10 min à la poêle, à cœur.",15],
+cuisse:["Cuisses de poulet",160,"vol","Dorer les cuisses puis les cuire à couvert 25 min, à cœur.",35],
+dinde:["Dinde",130,"vol","Émincer la dinde et la saisir 7 à 8 min, à cœur.",12],
+mignon:["Filet mignon de porc",130,"porc","Trancher le filet mignon et dorer 4 min par face.",15],
+porc:["Steak de porc",130,"porc","Cuire le porc 6 min par face à feu moyen.",15],
+veau:["Veau",130,"veau","Dorer le veau puis mijoter à couvert 45 min avec un fond d'eau.",55],
+rumsteck:["Bœuf",125,"boeuf","Saisir le bœuf 2 à 3 min par face.",10],
+hache:["Steak haché 5 %",125,"hache","Cuire le steak 4 à 5 min par face, à cœur.",12],
+magret:["Magret de canard",130,"magret","Retirer le gras, cuire 6 min côté peau puis 4 min, laisser reposer.",15],
+cabillaud:["Cabillaud",150,"poisson","Cuire le poisson 10 à 12 min à la poêle couverte ou au four à 200 °C.",15],
+colin:["Colin",160,"poisson","Cuire le colin 10 à 12 min à feu doux.",15],
+saumon:["Saumon",120,"poisson","Cuire le saumon 4 min côté peau, puis 2 à 3 min.",10],
+truite:["Truite",135,"poisson","Cuire la truite 3 à 4 min par face.",10],
+crevette:["Crevettes",130,"crevette","Saisir les crevettes 3 à 4 min.",8],
+tofu:["Tofu",140,"tofu","Presser le tofu, le couper en dés et le dorer 8 min.",12],
+chiches:["Pois chiches",150,"chiches","Rincer les pois chiches et les réchauffer dans la préparation.",8]};
+/* [nom ajouté, ingrédients, familles, préparation de la sauce] */
+const STYLE=[["au curry","coco 50,curry 3,oignon 40","vol porc veau poisson crevette tofu chiches","Faire fondre l'oignon avec le curry, verser le lait de coco et laisser épaissir 5 min."],
+["à la moutarde","moutarde 12,creme 30","vol porc veau hache boeuf poisson","Mélanger moutarde et crème, verser en fin de cuisson et chauffer 3 min."],
+["à la provençale","coulis 100,oignon 40,olive 10","vol porc veau hache poisson tofu chiches","Ajouter oignon, coulis, olives et herbes de Provence, mijoter 10 min."],
+["au citron","citron 30,huile 8","vol porc veau poisson crevette","Arroser de jus de citron et d'huile, ajouter des herbes fraîches."],
+["au soja et au miel","soja 15,miel 6","vol porc boeuf magret poisson crevette tofu","Verser soja et miel en fin de cuisson, enrober 2 min."],
+["à la crème aux champignons","champi 100,creme 30","vol porc veau hache boeuf tofu","Poêler les champignons, lier à la crème."],
+["aux oignons fondants","oignon 120,huile 8","vol porc veau hache boeuf magret tofu","Compoter les oignons 15 min à feu doux."],
+["au paprika","coulis 60,creme 20,curry 1","vol porc veau tofu chiches","Ajouter coulis, crème et paprika, mijoter 8 min."],
+["en persillade","huile 10,oignon 15","vol porc boeuf hache poisson crevette","Ajouter ail et persil hachés dans la dernière minute."],
+["façon tajine","pruneau 25,oignon 60,huile 5","vol porc veau chiches","Mijoter avec oignon, pruneaux, cumin, cannelle et un fond d'eau 15 min."],
+["au pesto","pesto 18","vol poisson crevette tofu","Napper de pesto hors du feu."],
+["au lait de coco et citron","coco 60,citron 25","vol poisson crevette tofu","Ajouter lait de coco et citron, laisser frémir 5 min."],
+["aux pommes","pomme 100,creme 20","porc vol magret","Dorer les pommes en quartiers, ajouter un trait de crème."]];
+const VEG=[["haricots verts","haricot 200","Cuire les haricots verts 10 min à l'eau ou à la vapeur."],["brocolis","brocoli 220","Cuire les brocolis 8 min à la vapeur."],["julienne de légumes","julienne 220","Faire revenir la julienne 12 min."],["carottes","carotte 200","Cuire les carottes en rondelles 20 min."],["poireaux","poireau 220","Faire fondre les poireaux émincés 15 min."],["épinards","epinard 200","Faire tomber les épinards 8 min."],["chou-fleur","choufleur 220","Cuire le chou-fleur 12 min."],["butternut rôti","butternut 220","Rôtir la courge en dés 30 min à 200 °C."],["légumes wok","wok 220","Sauter les légumes 8 min à feu vif."],["fenouil","fenouil 220","Braiser le fenouil émincé 20 min."],["courgettes","courgette 220","Sauter les courgettes 10 min."],["chou vert","chou 220","Cuire le chou émincé 20 min."]];
+const SIDE=[["riz complet","basmati 55","Cuire le riz selon le paquet."],["pâtes complètes","pates 60","Cuire les pâtes al dente."],["pommes de terre","pdt 180","Cuire les pommes de terre 20 min à l'eau ou 35 min au four."],["quinoa","quinoa 50","Rincer et cuire le quinoa 12 min."],["boulgour","boulgour 55","Cuire le boulgour 12 min."],["patate douce","patate 180","Rôtir la patate douce en dés 30 min."],["lentilles","lentilles 50","Cuire les lentilles 25 min dans de l'eau non salée."],["semoule","semoule 55","Couvrir la semoule d'eau bouillante 5 min."]];
+
+/* ---------- soupes, salades et omelettes déclinées ---------- */
+const SOUPS=[["Velouté de potimarron","potimarron 300,oignon 40"],["Velouté de butternut","butternut 300,oignon 40"],["Soupe poireaux et pommes de terre","poireau 200,pdt 130"],["Soupe de carottes au cumin","carotte 250,oignon 50"],["Velouté de chou-fleur","choufleur 300,oignon 30"],["Velouté de brocolis","brocoli 280,pdt 80"],["Velouté d'épinards","epinard 250,pdt 100"],["Soupe de céleri et pomme","celeri 250,pomme 80,oignon 30"],["Soupe de tomate","coulis 250,carotte 80,oignon 50"],["Velouté de champignons","champi 280,pdt 90,oignon 40"],["Soupe de fenouil et carottes","fenouil 180,carotte 120"]];
+const TOPS=[["et tartines au chèvre","chevre 40,pain 60"],["et œufs mollets","oeuf 110,pain 50"],["et jambon, pain complet","jambon 80,pain 60"],["et lentilles corail","corail 55,pain 30"]];
+const BASES=[["Salade de lentilles","lentilles 55"],["Salade de quinoa","quinoa 55"],["Salade de pâtes","pates 60"],["Salade de riz","basmati 55"],["Salade de boulgour","boulgour 60"],["Salade de pommes de terre","pdt 220"],["Salade de pois chiches","chiches 130"]];
+const ADDS=[["au thon et crudités","thon 90,carotte 80,concombre 100"],["au poulet et carottes","poulet 110,carotte 100,salade 40"],["à la feta et betterave","feta 45,betterave 150,salade 40"],["à l'œuf et aux haricots verts","oeuf 110,haricot 150"],["au saumon et au fenouil","saumon 90,fenouil 120,citron 20"],["au chèvre, pomme et noix","chevre 40,pomme 100,noix 10,salade 40"]];
+const OMEL=[["aux champignons","champi 200"],["aux épinards","epinard 180"],["aux poireaux","poireau 200"],["aux oignons","oignon 150"],["à la feta","feta 35"],["à l'emmental","emmental 25"],["au jambon","jambon 70"],["au chèvre","chevre 40"],["aux brocolis","brocoli 180"],["à la ratatouille","ratatouille 180"],["aux courgettes","courgette 200"],["au saumon","saumon 60"]];
+function variants(){const out=[],mins={"butternut 220":30,"carotte 200":20,"fenouil 220":20,"chou 220":20};
+ let i=0;for(const [code,[pn,g,fam,cook,tp]] of Object.entries(PROT)){for(const [sn,sing,fams,sauce] of STYLE){if(!fams.split(" ").includes(fam))continue;
+  for(let k=0;k<4;k++){i++;let v=(i*5+k*3)%VEG.length,s=(i*3+k*5)%SIDE.length;
+   if(sing.includes("champi")&&VEG[v][0]==="champignons")v=(v+1)%VEG.length;if(code==="chiches"&&SIDE[s][0]==="lentilles")s=(s+1)%SIDE.length;
+   const veg=VEG[v],side=SIDE[s];
+   out.push({n:`${pn} ${sn}, ${veg[0]} et ${side[0]}`,key:code+"|"+sn,t:Math.max(tp+5,mins[veg[1]]||0,side[0]==="patate douce"?35:25),
+    ing:`${code} ${g},${sing},${veg[1]},${side[1]}`,prep:`1. ${side[2]}\n2. ${veg[2]}\n3. ${cook}\n4. ${sauce}`})}}}
+ for(const [a,ai] of SOUPS)for(const [b,bi] of TOPS)out.push({n:a+" "+b,key:a,t:35,ing:ai+","+bi,prep:"1. Couper les légumes, couvrir d'eau avec un peu de bouillon.\n2. Cuire 25 min puis mixer.\n3. Préparer la garniture et servir avec la soupe."});
+ for(const [a,ai] of BASES)for(const [b,bi] of ADDS){if(a.includes("pois chiches")&&b.includes("poulet"))continue;out.push({n:a+" "+b,key:a+b,t:25,ing:ai+","+bi+",huile 8,moutarde 5",prep:"1. Cuire la base et laisser tiédir.\n2. Cuire ce qui doit l'être, couper le reste.\n3. Mélanger avec une vinaigrette huile, moutarde et vinaigre."})}
+ for(const [a,ai] of OMEL)out.push({n:"Omelette "+a+", salade et pain",key:"omelette"+a,t:15,ing:"oeuf 110,"+ai+",salade 60,pain 50,huile 6",prep:"1. Préparer la garniture à la poêle.\n2. Battre les œufs, verser et cuire 4 à 5 min.\n3. Servir avec la salade et le pain."});
+ return out}
+/* ---------- plats plus élaborés ---------- */
+ADV_RAW=String.raw`Lasagnes à la bolognaise allégées|80|hache 100,pates 55,coulis 180,carotte 50,oignon 50,lait 120,maizena 8,emmental 20|1. Mijoter viande, carotte, oignon et coulis 20 min.\n2. Épaissir le lait à la fécule en béchamel légère.\n3. Alterner sauce, pâtes et béchamel.\n4. Emmental dessus, 35 min à 190 °C.
+Lasagnes épinards et ricotta|70|pates 55,epinard 250,ricotta 70,coulis 100,mozza 30,parmesan 8|1. Faire tomber les épinards, mêler à la ricotta.\n2. Monter en couches avec le coulis.\n3. Couvrir de mozzarella, 35 min à 190 °C.
+Moussaka légère|90|hache 100,aubergine 300,coulis 120,oignon 50,yaourt 80,oeuf 25,emmental 15|1. Rôtir les tranches d'aubergine 20 min.\n2. Préparer la viande à la tomate et à la cannelle.\n3. Monter, couvrir de yaourt battu à l'œuf.\n4. Gratiner 30 min à 190 °C.
+Parmentier de canard à la patate douce|70|magret 110,patate 250,oignon 80,lait 40,emmental 15|1. Cuire la patate douce et l'écraser au lait.\n2. Saisir le magret sans gras et l'émincer avec l'oignon confit.\n3. Monter et gratiner 20 min.
+Paëlla poulet et fruits de mer|60|poulet 70,crevette 50,moules 100,riz 60,poivron 80,pois 50,oignon 40,huile 7|1. Dorer le poulet, puis oignon et poivron.\n2. Ajouter riz, safran ou curcuma et bouillon.\n3. Cuire 18 min sans remuer.\n4. Poser crevettes et moules 6 min.
+Tajine de poulet au citron et olives|75|cuisse 160,oignon 120,olive 20,citron 40,carotte 100,semoule 55,huile 5|1. Mariner le poulet au cumin, gingembre et citron.\n2. Le dorer avec les oignons.\n3. Mijoter 45 min avec carottes, olives et citron en quartiers.\n4. Servir avec la semoule.
+Waterzooi de poisson|55|colin 100,saumon 50,poireau 120,carotte 80,pdt 150,creme 40|1. Suer poireau et carotte.\n2. Mouiller au bouillon, cuire les pommes de terre 20 min.\n3. Pocher le poisson 8 min.\n4. Lier à la crème.
+Blanquette de poisson aux champignons|45|cabillaud 150,champi 120,carotte 100,creme 40,basmati 55,maizena 5,citron 15|1. Cuire carottes et champignons au court-bouillon.\n2. Pocher le poisson 8 min.\n3. Lier le bouillon à la fécule et à la crème, citronner.
+Brandade légère de cabillaud|60|cabillaud 130,pdt 220,lait 60,huile 10,salade 50|1. Pocher le poisson dans le lait.\n2. Écraser avec les pommes de terre, l'ail et l'huile.\n3. Gratiner 15 min, servir avec la salade.
+Saumon en croûte de brick, poireaux|45|saumon 110,brick 36,poireau 250,creme 25,citron 15|1. Fondre les poireaux à la crème.\n2. Enfermer saumon et fondue dans les feuilles.\n3. Dorer 20 min à 190 °C.
+Cabillaud en croûte d'herbes et parmesan|45|cabillaud 160,pain 25,parmesan 10,huile 8,butternut 250,haricot 100|1. Rôtir la courge 30 min.\n2. Mixer pain, herbes, parmesan et huile.\n3. Couvrir le poisson, 15 min à 200 °C.
+Risotto crevettes et citron|45|crevette 110,riz 65,oignon 50,parmesan 12,citron 30,pois 60,huile 5|1. Nacrer riz et oignon.\n2. Ajouter le bouillon louche par louche 18 min.\n3. Finir avec crevettes, pois, parmesan et citron.
+Risotto butternut et chèvre|45|riz 65,butternut 250,oignon 50,chevre 35,noix 8,huile 5|1. Rôtir la moitié de la courge.\n2. Cuire le risotto avec le reste râpé.\n3. Ajouter chèvre et noix.
+Gratin dauphinois léger et jambon|75|pdt 250,lait 150,creme 20,emmental 15,jambon 90,salade 60|1. Trancher finement les pommes de terre.\n2. Cuire 10 min dans le lait à l'ail.\n3. Enfourner 40 min à 170 °C.\n4. Servir avec jambon et salade.
+Rôti de porc aux pruneaux et légumes|80|mignon 130,pruneau 25,carotte 120,oignon 80,pdt 150,huile 6|1. Inciser le filet et le garnir de pruneaux.\n2. Dorer, entourer de légumes.\n3. Rôtir 35 min à 180 °C, laisser reposer.
+Paupiettes maison de dinde aux champignons|60|dinde 130,hache 30,champi 150,creme 30,oignon 40,boulgour 55|1. Garnir les escalopes de farce et ficeler.\n2. Les dorer, ajouter oignon et champignons.\n3. Mijoter 30 min, crémer.
+Poulet farci épinards et feta|55|poulet 140,epinard 100,feta 30,patate 180,haricot 120,huile 6|1. Ouvrir le blanc en portefeuille.\n2. Garnir d'épinards et feta.\n3. Dorer puis 20 min au four avec la patate douce.
+Poulet façon yassa|60|cuisse 150,oignon 200,citron 30,moutarde 10,huile 8,basmati 55|1. Mariner le poulet avec oignons, citron et moutarde.\n2. Dorer le poulet.\n3. Compoter les oignons et mijoter le tout 35 min.
+Bœuf à la flamande|160|boeuf 130,oignon 150,pain 25,moutarde 10,carotte 150,pdt 150|1. Dorer bœuf et oignons.\n2. Couvrir de bouillon et vinaigre.\n3. Poser le pain tartiné de moutarde.\n4. Mijoter 2 h 30.
+Daube provençale aux carottes|180|boeuf 140,carotte 180,coulis 80,olive 15,oignon 60,pates 50|1. Mariner la viande avec thym et laurier.\n2. Dorer, ajouter légumes et bouillon.\n3. Mijoter 3 h à couvert.
+Veau à la crème et aux carottes, tagliatelles|90|veau 140,carotte 150,creme 40,oignon 50,pates 60|1. Dorer le veau et l'oignon.\n2. Mijoter 1 h avec les carottes.\n3. Crémer et servir sur les pâtes.
+Agneau aux légumes d'hiver rôtis|70|agneau 120,carotte 100,butternut 150,navet 100,pdt 100,huile 8|1. Rôtir les légumes 25 min.\n2. Poser l'agneau et cuire 25 min.\n3. Laisser reposer 10 min.
+Choucroute légère au poisson|50|cabillaud 90,saumon 60,chou 300,pdt 150,creme 30,oignon 40|1. Braiser le chou finement émincé avec oignon et vinaigre 30 min.\n2. Cuire les pommes de terre.\n3. Pocher les poissons et dresser.
+Gratin de pâtes aux fruits de mer|50|crevette 70,moules 120,pates 60,lait 120,maizena 8,emmental 20,poireau 100|1. Ouvrir les moules.\n2. Préparer une béchamel légère.\n3. Mêler à tout le reste et gratiner 15 min.
+Quiche saumon et brocolis|60|brisee 55,saumon 60,brocoli 150,oeuf 55,lait 80,salade 50|1. Précuire les brocolis.\n2. Garnir la pâte avec saumon et appareil.\n3. Cuire 35 min à 190 °C.
+Tarte tomate, chèvre et basilic|45|brisee 55,tomate 200,chevre 45,moutarde 8,salade 50,oeuf 30|1. Tartiner la pâte de moutarde.\n2. Ajouter tomates et chèvre.\n3. Cuire 30 min à 200 °C.
+Clafoutis de courgettes et feta|50|courgette 300,oeuf 110,lait 100,farine 20,feta 40,pain 30|1. Sauter les courgettes.\n2. Battre œufs, lait et farine.\n3. Cuire 30 min à 180 °C avec la feta.
+Curry de légumes d'hiver et lentilles|55|corail 55,butternut 150,choufleur 120,epinard 80,coco 60,curry 4,oignon 50,basmati 40|1. Suer oignon et épices.\n2. Ajouter légumes, lentilles, coco et eau.\n3. Mijoter 25 min.
+Lasagnes de légumes et lentilles|80|pates 50,lentilles 40,coulis 180,carotte 80,champi 80,lait 100,maizena 7,emmental 20|1. Cuire les lentilles dans le coulis avec les légumes.\n2. Faire une béchamel légère.\n3. Monter et cuire 35 min.
+Hachis végétarien potimarron-haricots rouges|60|rouges 130,potimarron 300,oignon 60,coulis 80,emmental 25,pain 20|1. Cuire et écraser le potimarron.\n2. Revenir haricots, oignon et coulis au cumin.\n3. Monter, chapelure et fromage, 20 min.
+Gnocchis maison de patate douce, sauce tomate|75|patate 220,farine 45,oeuf 20,coulis 150,parmesan 15,salade 40|1. Cuire la patate douce au four et l'écraser.\n2. Ajouter farine et œuf, former des boudins et couper.\n3. Pocher jusqu'à ce qu'ils remontent.\n4. Servir avec la sauce.
+Crêpes complètes au sarrasin maison|45|farine 55,oeuf 80,lait 120,jambon 60,emmental 25,salade 80,champi 80|1. Préparer la pâte (farine de sarrasin si vous en avez), reposer 20 min.\n2. Cuire les crêpes.\n3. Garnir et replier, servir avec la salade.`;
+/* ---------- desserts : peu caloriques, peu de sucre ajouté ---------- */
+DES_RAW=`Compote maison pomme-cannelle|25|pomme 150|Cuire les pommes en morceaux avec un fond d'eau et de la cannelle 20 min, puis écraser.
+Compote pomme-poire à la vanille|25|pomme 80,poire 80|Cuire les fruits 20 min avec la vanille, écraser.
+Compote fraise-pomme|25|fraise 100,pomme 80|Cuire les fruits 15 à 20 min à feu doux.
+Pomme au four à la cannelle|30|pomme 150,noix 5,miel 5|Évider, garnir, cuire 25 min à 180 °C.
+Poire pochée à la vanille|30|poire 170,miel 5|Pocher la poire pelée 20 min dans l'eau vanillée et le miel.
+Poire au chocolat|30|poire 150,choco 10|Pocher la poire puis napper de chocolat fondu.
+Crumble pomme léger|40|pomme 150,avoine 15,amande 8,beurre 5|Fruits dessous, miettes dessus, 25 min à 180 °C.
+Crumble poire-chocolat|40|poire 150,avoine 15,choco 8,beurre 5|Fruits et pépites, miettes dessus, 25 min à 180 °C.
+Crumble fruits rouges et coco|40|rouges_f 150,avoine 15,coco_r 6,beurre 5|Cuire 25 min à 180 °C.
+Clafoutis aux pommes|45|pomme 100,oeuf 30,lait 70,farine 15,sucre 6|Battre la pâte, verser sur les fruits, 30 min à 180 °C.
+Clafoutis aux poires et amandes|45|poire 100,oeuf 30,lait 70,amande 12,maizena 6,sucre 5|Cuire 30 min à 180 °C.
+Clafoutis abricots|45|abricot 120,oeuf 30,lait 70,farine 15,sucre 6|Cuire 35 min à 180 °C.
+Clafoutis aux prunes|45|prune 120,oeuf 30,lait 70,farine 15,sucre 6|Cuire 35 min à 180 °C.
+Flan pâtissier sans pâte allégé|50|lait 150,oeuf 30,maizena 12,sucre 8|Épaissir à la casserole avec la vanille, cuire 30 min à 180 °C, refroidir.
+Flan à la noix de coco|45|lait 120,oeuf 40,coco_r 10,sucre 6|Mélanger et cuire 30 min au bain-marie.
+Crème caramel légère|55|lait 130,oeuf 40,sucre 10|Caramel fin, appareil dessus, 40 min au bain-marie.
+Crème au chocolat légère|20|lait 130,cacao 8,maizena 9,sucre 6,choco 5|Fouetter à froid puis épaissir à feu doux. Réfrigérer.
+Crème à la vanille|20|lait 150,maizena 10,oeuf 15,sucre 6|Épaissir à feu doux en fouettant, réfrigérer.
+Mousse au chocolat aux blancs|25|choco 25,oeuf 55|Fondre le chocolat, ajouter le jaune puis le blanc monté. 3 h au frais.
+Mousse chocolat au skyr|10|skyr 120,cacao 8,miel 8|Fouetter jusqu'à consistance lisse, réfrigérer.
+Mousse de framboises|20|framboise 100,skyr 100,miel 7,gelatine 2|Mixer, ajouter la gélatine fondue, 3 h au frais.
+Mousse citron légère|25|skyr 100,citron 30,oeuf 30,miel 8|Mêler skyr, citron, zeste et miel, ajouter le blanc monté.
+Panna cotta légère aux fruits rouges|20|lait 100,creme 30,sucre 7,gelatine 2,rouges_f 60|Chauffer, dissoudre la gélatine, 4 h au frais, coulis de fruits.
+Panna cotta mangue|20|yaourt 125,lait 40,gelatine 2,mangue 70,miel 5|Même principe, coulis de mangue mixée.
+Tiramisu léger au skyr|30|skyr 120,ricotta 25,oeuf 30,avoine 15,cacao 3,sucre 6|Biscuit d'avoine imbibé de café, crème au skyr, cacao. 4 h au frais.
+Cheesecake en verrine aux myrtilles|20|skyr 100,ricotta 40,avoine 15,beurre 4,myrtille 60,miel 6|Fond d'avoine grillée, crème, myrtilles.
+Gâteau au yaourt à la compote|50|farine 30,yaourt 40,oeuf 18,compote 30,sucre 8,huile 4|Mélanger et cuire 35 min à 180 °C. Une part sur 8.
+Moelleux au chocolat à la compote|30|choco 20,compote 50,oeuf 30,maizena 5|Cuire 15 à 18 min à 180 °C.
+Mug cake chocolat-banane|5|banane 60,oeuf 55,cacao 6|Écraser, mélanger, 1 min 30 au micro-ondes.
+Mug cake pomme-avoine|5|pomme 80,avoine 25,oeuf 30,lait 20|Mélanger, 2 min au micro-ondes.
+Banana bread sans sucre ajouté|60|banane 70,avoine 25,oeuf 20,amande 6,choco 4|Écraser les bananes, mélanger, 40 min à 180 °C. Une part sur 8.
+Muffins myrtilles et yaourt|35|farine 25,yaourt 30,oeuf 15,myrtille 30,sucre 6,huile 4|Cuire 22 min à 180 °C.
+Muffins banane-avoine|30|banane 50,avoine 25,oeuf 18,yaourt 20|Cuire 20 min à 180 °C.
+Cookies avoine-banane-chocolat|25|banane 45,avoine 25,choco 8|Former des palets, 15 min à 180 °C.
+Biscuits aux amandes et blanc d'œuf|25|amande 18,oeuf 20,sucre 7|Cuire 12 min à 170 °C.
+Rochers coco légers|25|coco_r 18,oeuf 30,sucre 7|Former des rochers, 15 min à 170 °C.
+Pancakes banane|15|banane 80,oeuf 55,avoine 20|Mixer, cuire à la poêle antiadhésive.
+Crêpes légères à la compote|30|farine 30,lait 80,oeuf 25,compote 60|Préparer la pâte, cuire, garnir de compote.
+Gaufres avoine-skyr|25|avoine 30,skyr 50,oeuf 30,compote 40|Mixer et cuire au gaufrier.
+Pain perdu aux fruits|15|pain 50,oeuf 25,lait 50,pomme 60,miel 5|Tremper, dorer, servir avec la pomme.
+Riz au lait à la cannelle|40|rizrond 28,lait 180,sucre 8|Cuire à feu doux 30 min en remuant.
+Semoule au lait à la fleur d'oranger|15|semoulef 25,lait 180,sucre 8|Verser en pluie dans le lait chaud, cuire 5 min.
+Crème coco et mangue|30|maizena 14,coco 80,lait 60,mangue 80,sucre 5|Épaissir, refroidir, couvrir de mangue.
+Verrine skyr, compote, avoine grillée|5|skyr 100,compote 80,avoine 10|Superposer dans un verre.
+Verrine mangue-coco|10|skyr 100,mangue 80,coco_r 6|Superposer.
+Verrine poire-cannelle|10|skyr 100,poire 100,amandes 8|Poire poêlée à la cannelle, skyr, amandes.
+Glace express banane|10|banane 100,yaourt 40|Mixer la banane congelée avec le yaourt.
+Glace au yaourt et fruits rouges|10|rouges_f 100,yaourt 100,miel 7|Mixer les fruits surgelés avec le yaourt.
+Sorbet mangue minute|10|mangue 120,citron 10,miel 5|Mixer la mangue surgelée.
+Sorbet fraise|10|fraise 150,citron 10,sucre 7|Congeler les fraises puis mixer.
+Bâtonnets yaourt et fruits|10|yaourt 100,framboise 50,miel 5|Couler en moules et congeler 4 h.
+Salade d'oranges à la cannelle|10|orange 180,miel 5,amandes 6|Trancher et parfumer.
+Salade de fruits d'hiver|10|pomme 60,poire 60,kiwi 60,clementine 60,citron 10|Couper et arroser de citron.
+Salade de fruits d'été|10|peche 70,fraise 70,abricot 60,citron 10|Couper et mélanger avec de la menthe.
+Mangue rôtie au citron vert|20|mangue 150,citron 15,miel 5|Rôtir 12 min à 200 °C.
+Pêches rôties au miel|25|peche 180,miel 6,amandes 6|Rôtir 20 min à 190 °C.
+Abricots rôtis aux amandes|25|abricot 150,miel 6,amandes 8|Rôtir 20 min.
+Fraises au fromage blanc et basilic|5|fraise 120,skyr 100,sucre 3|Couper et dresser.
+Papillote banane-chocolat|20|banane 100,choco 10|Inciser, garnir, 15 min à 180 °C.
+Tarte fine aux pommes en brick|30|brick 18,pomme 120,beurre 4,sucre 4|Étaler les lamelles sur la feuille, 15 min à 190 °C.
+Aumônière poire-chocolat|30|brick 18,poire 100,choco 10|Fermer et dorer 12 min à 190 °C.
+Truffes cacao et pruneaux|20|pruneau 30,amande 8,cacao 5|Mixer, rouler en billes, passer dans le cacao.
+Orangettes express au chocolat|20|clementine 120,choco 12|Tremper les quartiers à moitié et laisser figer.`;
+/* desserts déclinés : laitage x fruit x croquant */
+const DAIRY=[["Skyr","skyr 120"],["Yaourt nature","yaourt 125"],["Ricotta légère au miel","ricotta 60,miel 5"]];
+const FRUIT=[["pomme","pomme 100"],["poire","poire 100"],["banane","banane 60"],["kiwi","kiwi 100"],["clémentines","clementine 120"],["orange","orange 120"],["fraises","fraise 120"],["framboises","framboise 90"],["myrtilles","myrtille 90"],["mangue","mangue 90"],["pêche","peche 120"],["abricots","abricot 120"]];
+const CRUNCH=[["amandes","amandes 8"],["noix","noix 8"],["avoine grillée","avoine 12"]];
+function sweetVariants(){const out=[];FRUIT.forEach(([f,fi],i)=>DAIRY.forEach(([d,di],j)=>{const [c,ci]=CRUNCH[(i+j)%3];out.push({n:`${d}, ${f} et ${c}`,key:"frais|"+f+j,t:5,ing:`${di},${fi},${ci}`,prep:"Couper le fruit, le poser sur le laitage et parsemer de croquant."})}));return out}
+const ING={};for(const l of (ING_RAW+"\n"+ING_EXTRA).split("\n")){const [c,n,k,p,g,f,e,ray,fl,m]=l.split("|");ING[c]={n,k:+k,p:+p,g:+g,f:+f,e:+e,ray,fl:fl||"",m:m?m.split(",").map(Number):null}}
+const mkRec=(o,type,adv)=>{const items=o.ing.split(",").map(x=>{const [c,q]=x.trim().split(" ");return[c,+q]});
+ const has=ch=>items.some(([c])=>ING[c].fl.includes(ch));
+ return{n:o.n,key:o.key||o.n,t:+o.t,items,prep:o.prep,type,adv:adv||+o.t>=50,meat:has("m"),red:has("r"),pork:has("p"),fish:has("f"),sea:has("s"),lowgi:!has("h")&&!items.some(([c])=>c==="miel")}};
+const parse=raw=>raw.split("\n").map(l=>{const [n,t,ing,prep]=l.split("|");return{n,t,ing,prep:prep.replace(/\\n/g,"\n")}});
+const REC=[],RECMAP={};
+function addRec(x){if(!RECMAP[x.n]){RECMAP[x.n]=x;if(x.type==="plat")REC.push(x)}}
+parse(REC_RAW).forEach(o=>addRec(mkRec(o,"plat")));parse(ADV_RAW).forEach(o=>addRec(mkRec(o,"plat",true)));variants().forEach(o=>addRec(mkRec(o,"plat")));
+const SWEETS=[];
+parse(DES_RAW).concat(sweetVariants()).forEach(o=>{const x=mkRec(o,"dessert");if(!RECMAP[x.n]){RECMAP[x.n]=x;SWEETS.push(x)}});
+const CRIT=[["vege","Végétarien",x=>!x.meat&&!x.fish&&!x.sea],["ig","IG bas (indicatif)",x=>x.lowgi],["nofish","Pas de poisson",x=>!x.fish],["nosea","Pas de fruits de mer",x=>!x.sea],["nopork","Pas de porc",x=>!x.pork],["nored","Pas de viande rouge",x=>!x.red],["quick","30 minutes maximum",x=>x.t<=30]];
+const BUDGETS=[80,100,120,150,200],CHILD=0.6,DAYS=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
+let planWeek=null,planView="menu";
+const mondayOf=d=>addD(d,-((pd(d).getDay()+6)%7));
+function planDoc(){const x=JSON.parse(JSON.stringify(docs.plan||{}));x.weeks=x.weeks||{};x.favs=x.favs||[];x.opts=Object.assign({budget:100,adults:1,children:0,crit:[],slots:"both",reuse:true,dessert:"no"},x.opts||{});return x}
+function savePlan(x){const min=addD(mondayOf(today()),-70);for(const w in x.weeks)if(w<min)delete x.weeks[w];put("plan",x)}
+const monthOf=w=>pd(w).getMonth()+1;
+const seasonOk=(rc,w)=>rc.items.every(([c])=>!ING[c].m||ING[c].m.includes(monthOf(w)));
+const passes=(rc,crit)=>CRIT.every(([k,,f])=>!crit.includes(k)||f(rc));
+/* plats déjà prévus dans les 4 semaines autour */
+function recent(plan,w){const s=new Set();for(const k in plan.weeks){const diff=Math.abs((pd(k)-pd(w))/864e5);if(k!==w&&diff<28)for(const n of [...plan.weeks[k].slots,...(plan.weeks[k].des||[])])if(n&&RECMAP[n])s.add(RECMAP[n].key)}return s}
+/* part de l'utilisateur : les légumes restent, le reste s'ajuste à son objectif */
+function factor(rc,goal){let veg=0,other=0;for(const [c,q] of rc.items){const k=ING[c].k*q/100;if(ING[c].fl.includes("v"))veg+=k;else other+=k}return Math.min(1.5,Math.max(.55,(goal-veg)/other))}
+function portion(rc,f){const o={k:0,p:0,g:0,f:0,list:[]};for(const [c,q] of rc.items){const i=ING[c],qq=i.fl.includes("v")?q:q*f;o.k+=i.k*qq/100;o.p+=i.p*qq/100;o.g+=i.g*qq/100;o.f+=i.f*qq/100;o.list.push([c,qq])}return o}
+const goalCache=new Map();
+function slotGoal(w,idx){const key=w+idx;if(goalCache.has(key))return goalCache.get(key);const d=addD(w,Math.floor(idx/2)),c=calc(d),sp=SPLITS[nbMeals(c.target)],s=sp.find(x=>x[0]===(idx%2?"di":"dj"));const ds=(((docs.plan||{}).weeks||{})[w]||{}).des,dr=ds&&RECMAP[ds[Math.floor(idx/2)]];
+ /* sans collation prévue dans la journée, le dessert est retiré à parts égales du midi et du soir */
+ const g=c.target*s[2]-(dr&&!sp.some(x=>x[0]==="co")?portion(dr,1).k/2:0);goalCache.set(key,g);return g}
+const mine=(rc,w,idx)=>portion(rc,factor(rc,slotGoal(w,idx)));
+/* quantités à acheter pour un plat : moi + autres adultes + enfants */
+function buy(rc,w,idx,o){const m=mine(rc,w,idx).list,others=o.adults-1+o.children*CHILD;return rc.items.map(([c,q],n)=>[c,m[n][1]+q*others])}
+const cost=(rc,w,idx,o)=>buy(rc,w,idx,o).reduce((s,[c,q])=>s+ING[c].e*q/1000,0);
+const desCost=(n,o)=>RECMAP[n].items.reduce((s,[c,q])=>s+ING[c].e*q/1000,0)*(o.adults+o.children*CHILD);
+const totalCost=(week,w)=>weekCost(week.slots,w,week.o)+(week.des||[]).reduce((s,n)=>s+(RECMAP[n]?desCost(n,week.o):0),0);
+const weekCost=(slots,w,o)=>slots.reduce((s,n,i)=>s+(n&&RECMAP[n]?cost(RECMAP[n],w,i,o):0),0);
+const active=o=>[...Array(14).keys()].filter(i=>o.slots==="both"||(o.slots==="dj")===(i%2===0));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const mainOf=rc=>rc.items.reduce((b,[c])=>b||(/poulet|cuisse|dinde/.test(c)?"volaille":ING[c].fl.includes("r")?"rouge":ING[c].fl.includes("p")?"porc":ING[c].fl.includes("f")?"poisson":""),"")||"autre";
+function generate(plan,w){goalCache.clear();const o=plan.opts,used=recent(plan,w),slots=Array(14).fill(null),idxs=active(o),notes=[];
+ const base=REC.filter(x=>passes(x,o.crit));
+ let pool=shuffle(base.filter(x=>!used.has(x.key)&&seasonOk(x,w)));
+ if(pool.length<idxs.length){pool=pool.concat(shuffle(base.filter(x=>!used.has(x.key)&&!pool.includes(x))));if(pool.length)notes.push("Avec ces critères, certains plats sont hors saison.")}
+ if(pool.length<idxs.length){pool=pool.concat(shuffle(base.filter(x=>!pool.includes(x))));notes.push("Avec ces critères, il n'y a pas assez de plats pour éviter toute répétition sur un mois.")}
+ const chosen=new Set();
+ if(o.reuse){const favs=shuffle(plan.favs.map(n=>RECMAP[n]).filter(x=>x&&passes(x,o.crit))).slice(0,4);const free=shuffle(idxs.slice());for(const x of favs){const i=free.pop();if(i===undefined)break;slots[i]=x.n;chosen.add(x.key)}}
+ for(const i of idxs){if(slots[i])continue;const goal=slotGoal(w,i),prev=slots[i-1]&&RECMAP[slots[i-1]];
+  let best=null,bs=1e9;for(const x of pool){if(chosen.has(x.key))continue;
+   let sc=Math.abs(mine(x,w,i).k-goal)/goal*4+Math.random();
+   if(prev&&mainOf(prev)===mainOf(x))sc+=1;
+   if(i%2===1&&x.t>60)sc+=1.5; if(i%2===0&&i<10&&x.t>60)sc+=1;
+   if(/Soupe|Velouté|Minestrone/.test(x.n)&&i%2===0)sc+=.8;
+   sc+=cost(x,w,i,o)/(o.budget/idxs.length)*.6;
+   if(sc<bs){bs=sc;best=x}}
+  if(best){slots[i]=best.n;chosen.add(best.key)}}
+ let des=[];if(o.dessert==="yes"){let sw=shuffle(SWEETS.filter(x=>passes(x,o.crit)&&seasonOk(x,w)&&!used.has(x.key)));if(sw.length<7)sw=shuffle(SWEETS.filter(x=>passes(x,o.crit)&&seasonOk(x,w)));
+  const fav=sw.filter(x=>plan.favs.includes(x.n)).slice(0,2);des=[...fav,...sw.filter(x=>!fav.includes(x))].slice(0,7).map(x=>x.n)}
+ const max=o.budget-des.reduce((t,n)=>t+desCost(n,o),0);
+ /* ramener sous le budget en remplaçant les plats les plus chers */
+ let guard=40;while(weekCost(slots,w,o)>max&&guard--){
+  const order=idxs.filter(i=>slots[i]&&!plan.favs.includes(slots[i])).sort((a,b)=>cost(RECMAP[slots[b]],w,b,o)-cost(RECMAP[slots[a]],w,a,o));
+  let done=false;for(const i of order){const cur=cost(RECMAP[slots[i]],w,i,o);const cheaper=pool.filter(x=>!chosen.has(x.key)&&cost(x,w,i,o)<cur*.85);
+   if(cheaper.length){const x=shuffle(cheaper)[0];chosen.delete(RECMAP[slots[i]].key);slots[i]=x.n;chosen.add(x.key);done=true;break}}
+  if(!done)break}
+return{slots,des,checked:{},notes,o:{adults:o.adults,children:o.children,budget:o.budget,slots:o.slots}}}
+function shopping(week,w){const tot={};week.slots.forEach((n,i)=>{const rc=RECMAP[n];if(!rc)return;for(const [c,q] of buy(rc,w,i,week.o))tot[c]=(tot[c]||0)+q});
+ for(const n of week.des||[])if(RECMAP[n])for(const [c,q] of RECMAP[n].items)tot[c]=(tot[c]||0)+q*(week.o.adults+week.o.children*CHILD);return tot}
+function qtyLabel(c,q){if(c==="oeuf")return Math.ceil(q/55)+" œufs";if(c==="tortilla")return Math.ceil(q/62-.2)+" wraps";if(c==="pizza")return Math.ceil(q/260-.1)+" pâte(s)";if(c==="brisee")return Math.ceil(q/230-.1)+" pâte(s)";if(c==="brick")return Math.ceil(q/18-.2)+" feuilles";
+ if(c==="curry")return"à vérifier au placard";const g=q<100?Math.ceil(q/5)*5:Math.ceil(q/10)*10;return g>=1000?r1(Math.ceil(g/100)/10)+" kg":g+" g"}
+const RAYONS=["Fruits & légumes","Boucherie","Poissonnerie","Frais","Surgelés","Épicerie","Boulangerie"];
+const euro=n=>Math.round(n)+" €";
+
+function vMenus(){goalCache.clear();const plan=planDoc(),o=plan.opts,thisW=mondayOf(today()),nextW=addD(thisW,7);
+ if(!planWeek||planWeek<thisW)planWeek=(pd(today()).getDay()+6)%7>=4&&!plan.weeks[thisW]?nextW:thisW;
+ const w=planWeek,week=plan.weeks[w];
+ const sel=(id,label,vals,cur,fmt)=>`<div><label for="${id}">${label}</label><select id="${id}">${vals.map(v=>`<option value="${v}"${String(v)===String(cur)?" selected":""}>${fmt?fmt(v):v}</option>`).join("")}</select></div>`;
+ let h=`<h1>Menus</h1><div class="chips seg">${[[thisW,"Cette semaine"],[nextW,"Semaine prochaine"]].map(([d,l])=>`<button data-a="pweek" data-v="${d}" class="${w===d?"on":""}">${l}</button>`).join("")}</div>
+ <details class="card" ${week?"":"open"}><summary><strong>Réglages</strong> <span class="mute">${o.budget} € · ${o.adults} adulte(s), ${o.children} enfant(s)</span></summary>
+ <div class="grid2">${sel("pbudget","Budget de la semaine",BUDGETS,o.budget,v=>v+" €")}${sel("pslots","Repas à prévoir",["both","dj","di"],o.slots,v=>({both:"Midi et soir",dj:"Midi seulement",di:"Soir seulement"}[v]))}${sel("padults","Adultes (vous compris)",[1,2,3,4,5,6],o.adults)}${sel("pchildren","Enfants",[0,1,2,3,4,5,6],o.children)}</div>
+ <label>Critères</label>${CRIT.map(([k,l])=>`<label class="row" style="color:inherit;font-size:15px"><input type="checkbox" class="pcrit" id="c_${k}" value="${k}"${o.crit.includes(k)?" checked":""}> ${l}</label>`).join("")}
+ <label class="row" style="color:inherit;font-size:15px"><input type="checkbox" id="preuse"${o.reuse?" checked":""}> Faire revenir mes favoris ★ (4 maximum)</label>
+ ${sel("pdessert","Desserts",["no","yes"],o.dessert,v=>({no:"Pas de dessert au planning",yes:"Un dessert par jour"}[v]))}</details>
+ <div class="chips seg">${[["menu","Planning"],["list","Liste de courses"],["book","Recettes"]].map(([v,l])=>`<button data-a="pview" data-v="${v}" class="${planView===v?"on":""}">${l}</button>`).join("")}</div>
+ <button class="pri wide" data-a="gen">${week?"Proposer un autre planning":"Créer mon planning"}</button>`;
+ if(planView==="book")return h.slice(0,h.indexOf('<button class="pri wide" data-a="gen">'))+vBook(plan);
+ if(!week)return h+`<p class="mute">${REC.length} plats et ${SWEETS.length} desserts disponibles. Vos portions suivent votre objectif calorique. Les autres adultes ont une portion normale et les enfants 60 %.</p>`;
+ const total=totalCost(week,w);
+ h+=`<section class="card"><div class="row between"><strong>Courses estimées : ${euro(total)}</strong><span class="mute">budget ${week.o.budget} €</span></div>${bar(total,week.o.budget)}
+ ${total>week.o.budget*1.02?`<div class="note">Ce budget est trop juste pour ${week.o.adults+week.o.children} personne(s) avec ces critères.</div>`:""}<div class="mute">Prix moyens indicatifs, hors petits-déjeuners et collations. Le ticket réel sera souvent plus élevé (paquets entiers).</div>${(week.notes||[]).map(n=>`<div class="note">${n}</div>`).join("")}</section>`;
+ if(planView==="list"){const tot=shopping(week,w);return h+RAYONS.map(ray=>{const l=Object.keys(tot).filter(c=>ING[c].ray===ray).sort((a,b)=>ING[a].n.localeCompare(ING[b].n,"fr"));return l.length?`<section class="card"><h2>${ray}</h2>${l.map(c=>`<label class="row item" style="color:inherit;font-size:15px;margin:0"><input type="checkbox" class="pbuy" value="${c}"${week.checked[c]?" checked":""}><span class="txt" style="${week.checked[c]?"text-decoration:line-through;opacity:.6":""}">${ING[c].n}</span><span class="num">${qtyLabel(c,tot[c])}</span></label>`).join("")}</section>`:""}).join("")+`<button class="wide" data-a="share">Envoyer ou copier la liste</button>`}
+ return h+DAYS.map((day,d)=>{const rows=[0,1].map(m=>{const i=d*2+m,rc=RECMAP[week.slots[i]];if(!rc)return"";
+   return `<div class="item" style="display:block"><div class="mute">${m?"Soir":"Midi"}</div><button class="pickr" data-a="recipe" data-v="${i}">${esc(rc.n)}</button><div class="row between"><span class="mute num">${r(mine(rc,w,i).k)} kcal pour vous · ${rc.t} min</span><span class="row"><button class="ic" data-a="pfav" data-v="${esc(rc.n)}" aria-label="Favori">${plan.favs.includes(rc.n)?"★":"☆"}</button><button data-a="swap" data-v="${i}">Changer</button></span></div></div>`}).join("");
+  const ds=(week.des||[])[d],dr=ds&&RECMAP[ds];
+  return rows?`<section class="card"><h2>${day} ${frD(addD(w,d),{day:"numeric",month:"short"})}</h2>${rows}${dr?`<div class="item" style="display:block"><div class="mute">Dessert</div><button class="pickr" data-a="sweet" data-v="${esc(dr.n)}">${esc(dr.n)}</button><div class="row between"><span class="mute num">${r(portion(dr,1).k)} kcal · ${dr.t} min</span><button data-a="dswap" data-v="${d}">Changer</button></div></div>`:""}</section>`:""}).join("")}
+
+function recipeSheet(i){const plan=planDoc(),week=plan.weeks[planWeek],rc=RECMAP[week.slots[i]],m=mine(rc,planWeek,i),all=buy(rc,planWeek,i,week.o),n=week.o.adults+week.o.children;
+ sheetCtx={pi:i};
+ open(`<h2>${esc(rc.n)}</h2><p class="mute">${rc.t} min · votre part : ${r(m.k)} kcal (P ${r(m.p)} g · G ${r(m.g)} g · L ${r(m.f)} g)</p>
+ <section class="card"><h2>Votre part</h2>${m.list.map(([c,q])=>`<div class="item"><div class="txt">${ING[c].n}</div><span class="num">${r(q)} g</span></div>`).join("")}</section>
+ ${n>1?`<section class="card"><h2>Pour toute la table (${n})</h2>${all.map(([c,q])=>`<div class="item"><div class="txt">${ING[c].n}</div><span class="num">${qtyLabel(c,q)}</span></div>`).join("")}</section>`:""}
+ <section class="card"><h2>Préparation</h2><p>${esc(rc.prep)}</p><p class="mute">Poids crus. Sel, poivre, herbes et épices selon votre goût.</p></section>
+ <button class="pri wide" data-a="eat" data-v="${i}">J'ai mangé ce plat : ajouter au journal</button>`)}
+function swapSheet(i,q){const plan=planDoc(),week=plan.weeks[planWeek],used=recent(plan,planWeek),inW=new Set(week.slots),goal=slotGoal(planWeek,i);
+ sheetCtx={pi:i};
+ let list=REC.filter(x=>passes(x,plan.opts.crit)&&!inW.has(x.n));
+ if(q){const t=norm(q).split(/\s+/);list=list.filter(x=>t.every(a=>norm(x.n+" "+x.items.map(([c])=>ING[c].n).join(" ")).includes(a)))}
+ else list=shuffle(list.filter(x=>!used.has(x.key)&&seasonOk(x,planWeek))).sort((a,b)=>(plan.favs.includes(b.n)-plan.favs.includes(a.n))||(Math.abs(mine(a,planWeek,i).k-goal)>goal*.15)-(Math.abs(mine(b,planWeek,i).k-goal)>goal*.15));
+ const rows=list.slice(0,q?30:8).map(x=>`<div class="item"><button class="pick" style="flex:1;text-align:left;border:0;background:none" data-a="choose" data-v="${esc(x.n)}">${plan.favs.includes(x.n)?"★ ":""}${esc(x.n)}<div class="mute">${r(mine(x,planWeek,i).k)} kcal · ${x.t} min · env. ${euro(cost(x,planWeek,i,week.o))}${used.has(x.key)?" · déjà prévu ce mois-ci":""}</div></button></div>`).join("")||`<p class="mute">Aucun plat trouvé avec vos critères.</p>`;
+ if($("#sq")&&q!==undefined){$("#sres").innerHTML=rows;return}
+ open(`<h2>Changer ce repas</h2><p class="mute">${DAYS[Math.floor(i/2)]} ${i%2?"soir":"midi"} : ${esc(week.slots[i]||"")}</p><label for="sq">Chercher un plat ou un ingrédient</label><input id="sq" type="search" placeholder="soupe, veau, poisson…" autocomplete="off"><div id="sres" class="card">${rows}</div><button class="wide" data-a="swap" data-v="${i}">D'autres propositions</button>`)}
+Object.assign(A,{
+ pweek:v=>{planWeek=v;render()},pview:v=>{planView=v;render()},
+ gen:()=>{const x=planDoc();x.weeks[planWeek]=generate(x,planWeek);planView="menu";savePlan(x);render();toast("Planning prêt")},
+ recipe:v=>recipeSheet(+v),swap:v=>swapSheet(+v),
+ choose:v=>{const x=planDoc();if(sheetCtx.des)x.weeks[planWeek].des[sheetCtx.pi]=v;else x.weeks[planWeek].slots[sheetCtx.pi]=v;x.weeks[planWeek].checked={};savePlan(x);close();render();toast("Repas remplacé, liste de courses mise à jour")},
+ pfav:v=>{const x=planDoc();x.favs=x.favs.includes(v)?x.favs.filter(n=>n!==v):[...x.favs,v];savePlan(x);render()},
+ eat:v=>{const i=+v,x=planDoc(),rc=RECMAP[x.weeks[planWeek].slots[i]],m=mine(rc,planWeek,i),d=addD(planWeek,Math.floor(i/2));
+  if(d>today())return toast("Ce repas est prévu plus tard");const dd=day(d);dd.items.push({id:uid(),n:rc.n,m:i%2?"di":"dj",q:1,k:m.k,p:m.p,g:m.g,f:m.f,quickAdd:1,qt:"1 part"});put("d_"+d,dd);close();toast("Ajouté au journal")},
+ share:async()=>{const x=planDoc(),week=x.weeks[planWeek],tot=shopping(week,planWeek);const txt="Liste de courses, semaine du "+frD(planWeek,{day:"numeric",month:"long"})+"\n"+RAYONS.map(ray=>{const l=Object.keys(tot).filter(c=>ING[c].ray===ray);return l.length?"\n"+ray+"\n"+l.map(c=>"- "+ING[c].n+" : "+qtyLabel(c,tot[c])).join("\n"):""}).filter(Boolean).join("\n");
+  try{if(navigator.share)await navigator.share({text:txt});else{await navigator.clipboard.writeText(txt);toast("Liste copiée")}}catch(e){}}
+});
+document.addEventListener("input",e=>{if(e.target.id==="sq")swapSheet(sheetCtx.pi,e.target.value.trim())});
+document.addEventListener("change",e=>{const t=e.target,id=t.id;
+ if(["pbudget","pslots","padults","pchildren","preuse","pdessert"].includes(id)||t.classList.contains("pcrit")){const x=planDoc(),o=x.opts;
+  o.budget=+$("#pbudget").value;o.slots=$("#pslots").value;o.adults=+$("#padults").value;o.children=+$("#pchildren").value;o.reuse=$("#preuse").checked;o.dessert=$("#pdessert").value;o.crit=[...document.querySelectorAll(".pcrit:checked")].map(a=>a.value);savePlan(x);if(planView==="book")render()}
+ if(t.classList.contains("pbuy")){const x=planDoc(),c=x.weeks[planWeek].checked;if(t.checked)c[t.value]=1;else delete c[t.value];savePlan(x);render()}});
+
+let book={type:"plat",kind:"all",q:"",n:25};
+function bookList(plan){const t=norm(book.q).split(/\s+/).filter(Boolean),w=mondayOf(today());
+ return (book.type==="plat"?REC:SWEETS).filter(x=>passes(x,plan.opts.crit)&&(book.kind==="all"||(book.kind==="fav"?plan.favs.includes(x.n):book.kind==="fast"?x.t<=20:book.kind==="adv"?x.adv:seasonOk(x,w)&&x.items.some(([c])=>ING[c].m)))&&t.every(a=>norm(x.n+" "+x.items.map(([c])=>ING[c].n).join(" ")).includes(a)))}
+function bookRows(plan){const l=bookList(plan);
+ return `<p class="mute">${l.length} recette(s)</p>`+l.slice(0,book.n).map(x=>`<div class="item"><button class="pickr grow" data-a="sweet" data-v="${esc(x.n)}">${esc(x.n)}<div class="mute">${r(portion(x,1).k)} kcal · ${x.t} min</div></button><button class="ic" data-a="pfav" data-v="${esc(x.n)}" aria-label="Favori">${plan.favs.includes(x.n)?"★":"☆"}</button></div>`).join("")+(l.length>book.n?`<button class="wide" data-a="more">Voir plus</button>`:"")}
+function vBook(plan){const chip=(a,k,v,l)=>`<button data-a="${a}" data-v="${v}" class="${book[k]===v?"on":""}">${l}</button>`;
+ return `<div class="chips seg">${chip("btype","type","plat","Plats ("+REC.length+")")}${chip("btype","type","dessert","Desserts ("+SWEETS.length+")")}</div>
+ <div class="chips">${[["all","Toutes"],["fast","Rapides"],["adv","Plus élaborées"],["season","De saison"],["fav","★ Favoris"]].map(([v,l])=>chip("bkind","kind",v,l)).join("")}</div>
+ <label for="bq">Chercher un plat ou un ingrédient</label><input id="bq" type="search" value="${esc(book.q)}" placeholder="saumon, chocolat, soupe…" autocomplete="off">
+ <section class="card" id="bres">${bookRows(plan)}</section>${plan.opts.crit.length?`<p class="mute">Vos critères des Réglages sont appliqués.</p>`:""}`}
+function sweetSheet(n){const rc=RECMAP[n],m=portion(rc,1);sheetCtx={rn:n};
+ open(`<h2>${esc(rc.n)}</h2><p class="mute">${rc.t} min · 1 portion : ${r(m.k)} kcal (P ${r(m.p)} g · G ${r(m.g)} g · L ${r(m.f)} g)</p>
+ <section class="card"><h2>Ingrédients pour 1 personne</h2>${rc.items.map(([c,q])=>`<div class="item"><div class="txt">${ING[c].n}</div><span class="num">${r1(q)} g</span></div>`).join("")}</section>
+ <section class="card"><h2>Préparation</h2><p style="white-space:pre-line">${esc(rc.prep)}</p></section>
+ <button class="pri wide" data-a="eatOne" data-v="${esc(rc.n)}">J'ai mangé 1 portion : ajouter au journal</button>`)}
+function dswapSheet(d){const plan=planDoc(),week=plan.weeks[planWeek];sheetCtx={pi:d,des:true};
+ const l=shuffle(SWEETS.filter(x=>passes(x,plan.opts.crit)&&seasonOk(x,planWeek)&&!week.des.includes(x.n))).slice(0,8);
+ open(`<h2>Changer le dessert</h2><div class="card">${l.map(x=>`<div class="item"><button class="pickr grow" data-a="choose" data-v="${esc(x.n)}">${esc(x.n)}<div class="mute">${r(portion(x,1).k)} kcal · ${x.t} min</div></button></div>`).join("")}</div><button class="wide" data-a="dswap" data-v="${d}">D'autres propositions</button>`)}
+Object.assign(A,{btype:v=>{book.type=v;book.n=25;render()},bkind:v=>{book.kind=v;book.n=25;render()},more:()=>{book.n+=25;$("#bres").innerHTML=bookRows(planDoc())},
+ sweet:v=>sweetSheet(v),dswap:v=>dswapSheet(+v),
+ eatOne:v=>{const rc=RECMAP[v],m=portion(rc,1),dd=day(today());dd.items.push({id:uid(),n:rc.n,m:rc.type==="dessert"?"co":defaultMeal(),q:1,k:m.k,p:m.p,g:m.g,f:m.f,quickAdd:1,qt:"1 part"});put("d_"+today(),dd);close();toast("Ajouté au journal d'aujourd'hui")}});
+document.addEventListener("input",e=>{if(e.target.id==="bq"){book.q=e.target.value;book.n=25;$("#bres").innerHTML=bookRows(planDoc())}});
 
 /* ---------- Démarrage ---------- */
 render();
