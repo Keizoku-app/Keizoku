@@ -998,9 +998,12 @@ function variants(){const out=[],mins={"butternut 220":30,"carotte 200":20,"feno
    const veg=VEG[v],side=SIDE[s];
    out.push({n:`${pn} ${sn}, ${veg[0]} et ${side[0]}`,key:code+"|"+sn,t:Math.max(tp+5,mins[veg[1]]||0,side[0]==="patate douce"?35:25),
     ing:`${code} ${g},${sing},${veg[1]},${side[1]}`,prep:`1. ${side[2]}\n2. ${veg[2]}\n3. ${cook}\n4. ${sauce}`})}}}
- for(const [a,ai] of SOUPS)for(const [b,bi] of TOPS)out.push({n:a+" "+b,key:a,t:35,ing:ai+","+bi,prep:"1. Couper les légumes, couvrir d'eau avec un peu de bouillon.\n2. Cuire 25 min puis mixer.\n3. Préparer la garniture et servir avec la soupe."});
- for(const [a,ai] of BASES)for(const [b,bi] of ADDS){if(a.includes("pois chiches")&&b.includes("poulet"))continue;out.push({n:a+" "+b,key:a+b,t:25,ing:ai+","+bi+",huile 8,moutarde 5",prep:"1. Cuire la base et laisser tiédir.\n2. Cuire ce qui doit l'être, couper le reste.\n3. Mélanger avec une vinaigrette huile, moutarde et vinaigre."})}
- for(const [a,ai] of OMEL)out.push({n:"Omelette "+a+", salade et pain",key:"omelette"+a,t:15,ing:"oeuf 110,"+ai+",salade 60,pain 50,huile 6",prep:"1. Préparer la garniture à la poêle.\n2. Battre les œufs, verser et cuire 4 à 5 min.\n3. Servir avec la salade et le pain."});
+ const GARN={"et tartines au chèvre":"Tartiner le pain de chèvre et passer 5 min sous le gril.","et œufs mollets":"Cuire les œufs 6 min dans l'eau bouillante, les refroidir puis les écaler. Les poser sur la soupe avec le pain.","et jambon, pain complet":"Couper le jambon en dés et les ajouter dans les bols. Servir avec le pain.","et lentilles corail":"Ajouter les lentilles corail rincées dans la casserole dès le début : elles cuisent avec les légumes et sont mixées avec eux."};
+ for(const [a,ai] of SOUPS)for(const [b,bi] of TOPS)out.push({n:a+" "+b,key:a,t:35,ing:ai+","+bi,prep:"1. Couper tous les légumes en morceaux de même taille.\n2. Les mettre dans une grande casserole, couvrir d'eau à hauteur et ajouter un demi-cube de bouillon.\n3. Laisser cuire 25 min à petits bouillons, jusqu'à ce qu'ils s'écrasent facilement.\n4. Mixer finement et ajouter un peu d'eau chaude si la soupe est trop épaisse.\n5. "+GARN[b]});
+ const GSAL={"au thon et crudités":"Égoutter le thon, râper les carottes et couper le concombre en dés.","au poulet et carottes":"Poêler le poulet 8 à 10 min à cœur, le trancher. Râper les carottes et laver la salade.","à la feta et betterave":"Couper la betterave et la feta en dés, laver la salade.","à l'œuf et aux haricots verts":"Cuire les œufs 10 min et les haricots verts 10 min, puis les passer sous l'eau froide.","au saumon et au fenouil":"Cuire le saumon 8 min et l'émietter. Émincer très finement le fenouil et l'arroser de citron.","au chèvre, pomme et noix":"Couper la pomme en dés, émietter le chèvre, concasser les noix."};
+ for(const [a,ai] of BASES)for(const [b,bi] of ADDS){if(a.includes("pois chiches")&&b.includes("poulet"))continue;const base=a.includes("pois chiches")?"Égoutter et rincer les pois chiches.":"Cuire la base ("+a.replace(/Salade (de )?/,"")+") selon les repères ci-dessous, égoutter et laisser tiédir 10 min.";
+  out.push({n:a+" "+b,key:a+b,t:25,ing:ai+","+bi+",huile 8,moutarde 5",prep:"1. "+base+"\n2. "+GSAL[b]+"\n3. Dans un saladier, fouetter la moutarde avec un filet de vinaigre, puis ajouter l'huile.\n4. Ajouter la base et la garniture, mélanger délicatement et goûter avant de servir."})}
+ for(const [a,ai] of OMEL)out.push({n:"Omelette "+a+", salade et pain",key:"omelette"+a,t:15,ing:"oeuf 110,"+ai+",salade 60,pain 50,huile 6",prep:"1. Couper la garniture en petits morceaux et la faire revenir 5 à 8 min avec la moitié de l'huile (le jambon, le fromage et le saumon s'ajoutent sans cuisson).\n2. Battre les œufs avec sel et poivre.\n3. Chauffer le reste d'huile à feu moyen, verser les œufs et répartir la garniture.\n4. Cuire 4 à 5 min, plier en deux quand le dessus est pris.\n5. Servir avec la salade assaisonnée et le pain."});
  return out}
 /* ---------- plats plus élaborés ---------- */
 ADV_RAW=String.raw`Lasagnes à la bolognaise allégées|80|hache 100,pates 55,coulis 180,carotte 50,oignon 50,lait 120,maizena 8,emmental 20|1. Mijoter viande, carotte, oignon et coulis 20 min.\n2. Épaissir le lait à la fécule en béchamel légère.\n3. Alterner sauce, pâtes et béchamel.\n4. Emmental dessus, 35 min à 190 °C.
@@ -1117,7 +1120,7 @@ parse(DES_RAW).concat(sweetVariants()).forEach(o=>{const x=mkRec(o,"dessert");if
 /* desserts tout simples : un fruit, un laitage */
 [["Une pomme","pomme 150"],["Une banane","banane 110"],["Une poire","poire 150"],["Une orange","orange 160"],["Deux clémentines","clementine 140"],["Deux kiwis","kiwi 140"],["Un bol de fraises","fraise 150"],["Des abricots","abricot 150"],["Une pêche","peche 150"],["Des prunes","prune 120"],["Une tranche de melon","melon 200"],["Une grappe de raisin","raisin 100"],
 ["Yaourt nature","yaourt 125"],["Skyr ou fromage blanc nature","skyr 120"],["Compote sans sucres ajoutés","compote 100"],["Skyr et compote","skyr 100,compote 100"],["Yaourt nature et compote","yaourt 125,compote 100"]].forEach(([n,ing])=>{const x=mkRec({n,ing,t:2,prep:ing.includes(",")?"Mélanger dans un bol.":"Rien à préparer."},"dessert");x.simple=true;const old=RECMAP[n];if(old)SWEETS.splice(SWEETS.indexOf(old),1);RECMAP[n]=x;SWEETS.unshift(x)});
-const CRIT=[["vege","Végétarien",x=>!x.meat&&!x.fish&&!x.sea],["ig","IG bas (indicatif)",x=>x.lowgi],["nofish","Pas de poisson",x=>!x.fish],["nosea","Pas de fruits de mer",x=>!x.sea],["nopork","Pas de porc",x=>!x.pork],["nored","Pas de viande rouge",x=>!x.red],["quick","30 minutes maximum",x=>x.t<=30]];
+const CRIT=[["vege","Végétarien",x=>!x.meat&&!x.fish&&!x.sea],["ig","IG bas (indicatif)",x=>x.lowgi],["nofish","Pas de poisson",x=>!x.fish],["nosea","Pas de fruits de mer",x=>!x.sea],["nored","Pas de viande rouge",x=>!x.red],["quick","30 minutes maximum",x=>x.t<=30]];
 const BUDGETS=[40,50,80,100,120,150,200],CHILD=0.6,DAYS=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
 let planWeek=null,planView="menu";
 const mondayOf=d=>addD(d,-((pd(d).getDay()+6)%7));
@@ -1162,26 +1165,32 @@ function generate(plan,w){goalCache.clear();const o=plan.opts,used=recent(plan,w
  if(pool.length<idxs.length){pool=pool.concat(shuffle(base.filter(x=>!used.has(x.key)&&!pool.includes(x))));if(pool.length)notes.push("Avec ces critères, certains plats sont hors saison.")}
  if(pool.length<idxs.length){pool=pool.concat(shuffle(base.filter(x=>!pool.includes(x))));notes.push("Avec ces critères, il n'y a pas assez de plats pour éviter toute répétition sur un mois.")}
  const chosen=new Set();
- if(o.reuse){const favs=shuffle(plan.favs.map(n=>RECMAP[n]).filter(x=>x&&passes(x,o.crit))).slice(0,4);const free=shuffle(idxs.slice());for(const x of favs){const i=free.pop();if(i===undefined)break;slots[i]=x.n;chosen.add(x.key)}}
- for(const i of idxs){if(slots[i])continue;const goal=slotGoal(w,i),prev=slots[i-1]&&RECMAP[slots[i-1]];
-  let best=null,bs=1e9;for(const x of pool){if(chosen.has(x.key))continue;
-   let sc=Math.abs(mine(x,w,i).k-goal)/goal*4+Math.random();
-   if(prev&&mainOf(prev)===mainOf(x))sc+=1;
-   if(i%2===1&&x.t>60)sc+=1.5; if(i%2===0&&i<10&&x.t>60)sc+=1;
-   if(/Soupe|Velouté|Minestrone/.test(x.n)&&i%2===0)sc+=.8;
-   sc+=cost(x,w,i,o)/(o.budget/idxs.length)*.6;
-   if(sc<bs){bs=sc;best=x}}
-  if(best){slots[i]=best.n;chosen.add(best.key)}}
  const {des,des2}=pickDesserts(plan,w,used);
  const max=o.budget-[...des,...des2].reduce((t,n)=>t+desCost(n,o),0);
- /* ramener sous le budget en remplaçant les plats les plus chers */
- let guard=120;while(weekCost(slots,w,o)>max&&guard--){
+ let best=null;for(let k=0;k<14;k++){const r_=fill(plan,w,pool,idxs,max);if(!best||r_.score<best.score)best=r_}
+ return{slots:best.slots,des,des2,checked:{},notes,o:{adults:o.adults,children:o.children,budget:o.budget,slots:o.slots}}}
+function fill(plan,w,pool,idxs,max){const o=plan.opts,slots=Array(14).fill(null),chosen=new Set();
+ if(o.reuse){const favs=shuffle(plan.favs.map(n=>RECMAP[n]).filter(x=>x&&x.type==="plat"&&passes(x,o.crit))).slice(0,4);const free=shuffle(idxs.slice());
+  for(const x of favs){const i=free.find(i=>!slots[i]&&clash(x,i,slots,o)<5);if(i===undefined)continue;slots[i]=x.n;chosen.add(x.key)}}
+ const avg=max/idxs.length;
+ for(const i of shuffle(idxs.slice())){if(slots[i])continue;const goal=slotGoal(w,i),count=weekCount(slots,i);
+  let best=null,bs=1e9;for(const x of pool){if(chosen.has(x.key))continue;const t=tags(x);
+   let sc=clash(x,i,slots,o,count)*3+Math.abs(mine(x,w,i).k-goal)/goal*4+Math.random()*3;
+   if((count.fam[t.fam]||0)<(FAMMIN[t.fam]||0))sc-=1.5;
+   if(i%2===1&&x.t>60)sc+=1.5;if(i%2===0&&i<10&&x.t>60)sc+=1;
+   sc+=Math.max(0,cost(x,w,i,o)/avg-1)*1.5;
+   if(sc<bs){bs=sc;best=x}}
+  if(best){slots[i]=best.n;chosen.add(best.key)}}
+ /* budget : on remplace les plats chers, sans casser l'équilibre */
+ let guard=40;while(weekCost(slots,w,o)>max&&guard--){
   const order=idxs.filter(i=>slots[i]&&!plan.favs.includes(slots[i])).sort((a,b)=>cost(RECMAP[slots[b]],w,b,o)-cost(RECMAP[slots[a]],w,a,o));
-  let done=false;for(const i of order){const cur=cost(RECMAP[slots[i]],w,i,o);const cheaper=pool.filter(x=>!chosen.has(x.key)&&cost(x,w,i,o)<cur*.85);
-   if(cheaper.length){/* loin du budget : on pioche parmi les moins chers */
-    const far=weekCost(slots,w,o)>max*1.1,x=shuffle(far?cheaper.sort((p,q)=>cost(p,w,i,o)-cost(q,w,i,o)).slice(0,5):cheaper)[0];chosen.delete(RECMAP[slots[i]].key);slots[i]=x.n;chosen.add(x.key);done=true;break}}
+  let done=false;for(const i of order){const old=RECMAP[slots[i]],cur=cost(old,w,i,o),count=weekCount(slots,i),lim=clash(old,i,slots,o,count);
+   const cheaper=shuffle(pool.filter(x=>!chosen.has(x.key)&&cost(x,w,i,o)<cur*.85&&clash(x,i,slots,o,count)<=Math.min(lim,1)));
+   if(cheaper.length){const x=cheaper[0];chosen.delete(old.key);slots[i]=x.n;chosen.add(x.key);done=true;break}}
   if(!done)break}
-return{slots,des,des2,checked:{},notes,o:{adults:o.adults,children:o.children,budget:o.budget,slots:o.slots}}}
+ const unbalanced=idxs.reduce((t,i)=>t+(slots[i]?clash(RECMAP[slots[i]],i,slots,o):50),0),c=weekCount(slots,-1);
+ const missing=Object.entries(FAMMIN).reduce((t,[f,m])=>t+(o.crit.includes("vege")||(f==="poisson"&&o.crit.includes("nofish"))||(f==="rouge"&&o.crit.includes("nored"))?0:Math.max(0,m-(c.fam[f]||0))),0);
+ return{slots,score:unbalanced*4+missing*3+Math.max(0,weekCost(slots,w,o)-max)}}
 function shopping(week,w){const tot={};week.slots.forEach((n,i)=>{const rc=RECMAP[n];if(!rc)return;for(const [c,q] of buy(rc,w,i,week.o))tot[c]=(tot[c]||0)+q});
  for(const n of [...(week.des||[]),...(week.des2||[])])if(RECMAP[n])for(const [c,q] of RECMAP[n].items)tot[c]=(tot[c]||0)+q*(week.o.adults+week.o.children*CHILD);return tot}
 function qtyLabel(c,q){if(c==="oeuf")return Math.ceil(q/55)+" œufs";if(c==="tortilla")return Math.ceil(q/62-.2)+" wraps";if(c==="pizza")return Math.ceil(q/260-.1)+" pâte(s)";if(c==="brisee")return Math.ceil(q/230-.1)+" pâte(s)";if(c==="brick")return Math.ceil(q/18-.2)+" feuilles";
@@ -1217,13 +1226,14 @@ function recipeSheet(i){const plan=planDoc(),week=plan.weeks[planWeek],rc=RECMAP
  open(`<h2>${esc(rc.n)}</h2><p class="mute">${rc.t} min · votre part : ${r(m.k)} kcal (P ${r(m.p)} g · G ${r(m.g)} g · L ${r(m.f)} g)</p>
  <section class="card"><h2>Votre part</h2>${m.list.map(([c,q])=>`<div class="item"><div class="txt">${ING[c].n}</div><span class="num">${r(q)} g</span></div>`).join("")}</section>
  ${n>1?`<section class="card"><h2>Pour toute la table (${n})</h2>${all.map(([c,q])=>`<div class="item"><div class="txt">${ING[c].n}</div><span class="num">${qtyLabel(c,q)}</span></div>`).join("")}</section>`:""}
- <section class="card"><h2>Préparation</h2><p>${esc(rc.prep)}</p><p class="mute">Poids crus. Sel, poivre, herbes et épices selon votre goût.</p></section>
+ ${detail(rc)}
+ <p class="mute">Poids crus. Sel, poivre, herbes et épices selon votre goût.</p>
  <button class="pri wide" data-a="eat" data-v="${i}">J'ai mangé ce plat : ajouter au journal</button>`)}
 function swapSheet(i,q){const plan=planDoc(),week=plan.weeks[planWeek],used=recent(plan,planWeek),inW=new Set(week.slots),goal=slotGoal(planWeek,i);
  sheetCtx={pi:i};
  let list=REC.filter(x=>passes(x,plan.opts.crit)&&!inW.has(x.n));
  if(q){const t=norm(q).split(/\s+/);list=list.filter(x=>t.every(a=>norm(x.n+" "+x.items.map(([c])=>ING[c].n).join(" ")).includes(a)))}
- else list=shuffle(list.filter(x=>!used.has(x.key)&&seasonOk(x,planWeek))).sort((a,b)=>(plan.favs.includes(b.n)-plan.favs.includes(a.n))||(Math.abs(mine(a,planWeek,i).k-goal)>goal*.15)-(Math.abs(mine(b,planWeek,i).k-goal)>goal*.15));
+ else list=shuffle(list.filter(x=>!used.has(x.key)&&seasonOk(x,planWeek))).sort((a,b)=>(plan.favs.includes(b.n)-plan.favs.includes(a.n))||(clash(a,i,week.slots,plan.opts)>0)-(clash(b,i,week.slots,plan.opts)>0)||(Math.abs(mine(a,planWeek,i).k-goal)>goal*.15)-(Math.abs(mine(b,planWeek,i).k-goal)>goal*.15));
  const rows=list.slice(0,q?30:8).map(x=>`<div class="item"><button class="pick" style="flex:1;text-align:left;border:0;background:none" data-a="choose" data-v="${esc(x.n)}">${plan.favs.includes(x.n)?"★ ":""}${esc(x.n)}<div class="mute">${r(mine(x,planWeek,i).k)} kcal · ${x.t} min · env. ${euro(cost(x,planWeek,i,week.o))}${used.has(x.key)?" · déjà prévu ce mois-ci":""}</div></button></div>`).join("")||`<p class="mute">Aucun plat trouvé avec vos critères.</p>`;
  if($("#sq")&&q!==undefined){$("#sres").innerHTML=rows;return}
  open(`<h2>Changer ce repas</h2><p class="mute">${DAYS[Math.floor(i/2)]} ${i%2?"soir":"midi"} : ${esc(week.slots[i]||"")}</p><label for="sq">Chercher un plat ou un ingrédient</label><input id="sq" type="search" placeholder="soupe, veau, poisson…" autocomplete="off"><div id="sres" class="card">${rows}</div><button class="wide" data-a="swap" data-v="${i}">D'autres propositions</button>`)}
@@ -1257,7 +1267,7 @@ function vBook(plan){const chip=(a,k,v,l)=>`<button data-a="${a}" data-v="${v}" 
 function sweetSheet(n){const rc=RECMAP[n],m=portion(rc,1);sheetCtx={rn:n};
  open(`<h2>${esc(rc.n)}</h2><p class="mute">${rc.t} min · 1 portion : ${r(m.k)} kcal (P ${r(m.p)} g · G ${r(m.g)} g · L ${r(m.f)} g)</p>
  <section class="card"><h2>Ingrédients pour 1 personne</h2>${rc.items.map(([c,q])=>`<div class="item"><div class="txt">${ING[c].n}</div><span class="num">${r1(q)} g</span></div>`).join("")}</section>
- <section class="card"><h2>Préparation</h2><p style="white-space:pre-line">${esc(rc.prep)}</p></section>
+ ${detail(rc)}
  <button class="pri wide" data-a="eatOne" data-v="${esc(rc.n)}">J'ai mangé 1 portion : ajouter au journal</button>`)}
 function dswapSheet(k){const plan=planDoc(),week=plan.weeks[planWeek],cur=(k<7?week.des:week.des2)[k%7];sheetCtx={pi:k,des:true};
  const ok=SWEETS.filter(x=>passes(x,plan.opts.crit)&&seasonOk(x,planWeek)&&x.n!==cur&&x.n!==(week.des||[])[k%7]&&x.n!==(week.des2||[])[k%7]);
@@ -1267,6 +1277,68 @@ Object.assign(A,{btype:v=>{book.type=v;book.n=25;render()},bkind:v=>{book.kind=v
  sweet:v=>sweetSheet(v),dswap:v=>dswapSheet(+v),
  eatOne:v=>{const rc=RECMAP[v],m=portion(rc,1),dd=day(today());dd.items.push({id:uid(),n:rc.n,m:rc.type==="dessert"?"co":defaultMeal(),q:1,k:m.k,p:m.p,g:m.g,f:m.f,quickAdd:1,qt:"1 part"});put("d_"+today(),dd);close();toast("Ajouté au journal d'aujourd'hui")}});
 document.addEventListener("input",e=>{if(e.target.id==="bq"){book.q=e.target.value;book.n=25;$("#bres").innerHTML=bookRows(planDoc())}});
+/* ---------- équilibre de la semaine ---------- */
+const GRP={lentilles:"lentille",corail:"lentille",riz:"riz",basmati:"riz",rizrond:"riz",saucisse:"saucisse",merguez:"saucisse"};
+const FAM={poulet:"volaille",cuisse:"volaille",dinde:"volaille",magret:"volaille",lapin:"volaille",hache:"rouge",boeuf:"rouge",rumsteck:"rouge",veau:"rouge",agneau:"rouge",mignon:"porc",porc:"porc",saucisse:"charcuterie",merguez:"charcuterie",lardons:"charcuterie",jambon:"charcuterie",cabillaud:"poisson",colin:"poisson",saumon:"poisson",truite:"poisson",thon:"poisson",sardine:"poisson",maquereau:"poisson",crevette:"poisson",moules:"poisson",stjacques:"poisson",tofu:"tofu",steakveg:"tofu"};
+const STARCH=["riz","basmati","pates","quinoa","boulgour","semoule","pdt","patate","gnocchi","pizza","brisee","brick","tortilla","pain"];
+const LEG=["lentilles","corail","chiches","rouges","blancs"];
+const tagCache=new Map();
+function tags(x){if(tagCache.has(x.n))return tagCache.get(x.n);
+ const q=Object.fromEntries(x.items);
+ let main=x.items.map(([c])=>c).filter(c=>FAM[c]).sort((a,b)=>q[b]-q[a])[0];
+ const leg=x.items.find(([c,g])=>LEG.includes(c)&&g>=40);
+ const fam=main?FAM[main]:leg?"legumineuse":q.oeuf>=50?"oeuf":"autre";
+ const g=c=>GRP[c]||c, uniq=a=>[...new Set(a)];
+ const t={fam,prot:uniq([...x.items.map(([c])=>c).filter(c=>FAM[c]||LEG.includes(c)).map(g),...(q.oeuf>=50?["oeuf"]:[])]),
+  starch:uniq(x.items.map(([c])=>c).filter(c=>STARCH.includes(c)).map(g)),
+  veg:x.items.filter(([c,w])=>ING[c].fl.includes("v")&&w>=80).map(([c])=>c)};
+ tagCache.set(x.n,t);return t}
+/* maximum par semaine (pour 14 repas) */
+const FAMMAX={volaille:4,rouge:3,porc:2,charcuterie:1,poisson:4,oeuf:3,legumineuse:3,tofu:2,autre:2};
+const FAMMAX_VEGE={oeuf:4,legumineuse:5,tofu:3,autre:5};
+const FAMMIN={volaille:3,rouge:2,poisson:3,legumineuse:2,oeuf:1};
+const STARCHMAX={pates:3,riz:3,pdt:3,semoule:2,quinoa:2,boulgour:2,patate:2,pain:4,gnocchi:1,pizza:1,brisee:1,brick:1,tortilla:2};
+const VEGMAX={carotte:4,oignon:6,salade:4,coulis:4};
+function weekCount(slots,skip){const c={fam:{},prot:{},starch:{},veg:{}};slots.forEach((n,i)=>{if(i===skip||!n||!RECMAP[n])return;const t=tags(RECMAP[n]);
+ c.fam[t.fam]=(c.fam[t.fam]||0)+1;for(const k of["prot","starch","veg"])for(const v of t[k])c[k][v]=(c[k][v]||0)+1});return c}
+/* 0 = respecte tout ; plus le nombre est grand, plus le plat déséquilibre la semaine */
+function clash(x,i,slots,o,count){const t=tags(x),c=count||weekCount(slots,i),n=active(o).length/14,vege=o.crit.includes("vege"),max=v=>Math.max(1,Math.ceil(v*n));
+ let bad=0;
+ if((c.fam[t.fam]||0)>=max((vege?FAMMAX_VEGE:FAMMAX)[t.fam]||2))bad+=10;
+ for(const p of t.prot)if((c.prot[p]||0)>=max(p==="saucisse"?1:p==="oeuf"?4:vege?3:2))bad+=10;
+ for(const s of t.starch)if((c.starch[s]||0)>=max(STARCHMAX[s]||2))bad+=6;
+ for(const v of t.veg)if((c.veg[v]||0)>=max(VEGMAX[v]||3))bad+=3;
+ const mate=slots[i^1]&&RECMAP[slots[i^1]];
+ if(mate){const m=tags(mate);if(m.fam===t.fam&&t.fam!=="autre")bad+=5;if(t.prot.some(p=>p!=="oeuf"&&m.prot.includes(p)))bad+=8;if(t.starch.some(s=>s!=="pain"&&m.starch.includes(s)))bad+=5}
+ for(const j of [i-2,i-1,i+2,i+3]){const y=j>=0&&j<14&&Math.abs(Math.floor(j/2)-Math.floor(i/2))===1&&slots[j]&&RECMAP[slots[j]];if(y&&tags(y).prot.some(p=>p!=="oeuf"&&t.prot.includes(p)))bad+=1}
+ return bad}
+/* ---------- recettes détaillées ---------- */
+const PREP={oignon:"éplucher et émincer les oignons",carotte:"éplucher les carottes et les couper en rondelles",pdt:"laver ou éplucher les pommes de terre et les couper en morceaux réguliers",patate:"éplucher la patate douce et la couper en dés",courgette:"laver les courgettes et les couper en demi-rondelles",aubergine:"laver l'aubergine et la couper en tranches ou en dés",poivron:"épépiner les poivrons et les couper en lanières",tomate:"laver les tomates et les couper en quartiers",concombre:"laver le concombre et le couper en dés",poireau:"fendre les poireaux, bien les rincer et les émincer",champi:"essuyer les champignons et les émincer",potimarron:"épépiner le potimarron et le couper en cubes (la peau se mange)",butternut:"éplucher la courge, ôter les graines et la couper en cubes",choufleur:"détacher le chou-fleur en petits bouquets et les rincer",chou:"retirer les premières feuilles du chou et l'émincer finement",bruxelles:"parer les choux de Bruxelles et les couper en deux",endive:"retirer le cœur amer des endives",fenouil:"émincer finement le fenouil",navet:"éplucher les navets et les couper en quartiers",celeri:"éplucher le céleri et le couper en cubes",asperge:"couper le pied dur des asperges",salade:"laver et essorer la salade",pomme:"laver les pommes et les couper en quartiers",poire:"laver les poires et les couper en morceaux",citron:"presser le citron",lentilles:"rincer les lentilles",corail:"rincer les lentilles corail",quinoa:"rincer le quinoa à l'eau froide",chiches:"égoutter et rincer les pois chiches",rouges:"égoutter et rincer les haricots rouges",blancs:"égoutter et rincer les haricots blancs",tofu:"presser le tofu dans un torchon et le couper en dés",crevette:"décongeler les crevettes et les éponger",cabillaud:"décongeler le poisson au réfrigérateur et l'éponger",colin:"décongeler le colin au réfrigérateur et l'éponger",moules:"gratter les moules et jeter celles qui restent ouvertes",poulet:"sortir le poulet 10 min avant et l'éponger",boeuf:"couper le bœuf en gros cubes",veau:"couper le veau en morceaux",agneau:"sortir la viande 15 min avant la cuisson",emmental:"",mozza:"égoutter la mozzarella et la trancher",olive:"dénoyauter les olives si besoin",noix:"concasser les noix",pruneau:"dénoyauter les pruneaux",banane:"éplucher la banane",orange:"peler l'orange",mangue:"laisser dégeler légèrement la mangue"};
+const COOK={basmati:"Riz complet : 20 à 25 min dans l'eau bouillante salée.",riz:"Riz : 12 à 18 min selon le paquet.",pates:"Pâtes complètes : grande casserole d'eau bouillante salée, 9 à 11 min.",quinoa:"Quinoa : 2 volumes d'eau pour 1, 12 min à couvert.",boulgour:"Boulgour : 2 volumes d'eau pour 1, 12 min à couvert.",semoule:"Semoule : même volume d'eau bouillante, 5 min à couvert, puis égrener.",lentilles:"Lentilles vertes : 25 min dans 3 volumes d'eau, sel à la fin.",corail:"Lentilles corail : 15 à 20 min.",pdt:"Pommes de terre : cuites quand la pointe du couteau entre sans résistance.",gnocchi:"Gnocchis : prêts en 2 à 3 min à l'eau, ou 8 min à la poêle.",poulet:"Volaille : la chair doit être blanche à cœur, sans rose.",cuisse:"Volaille : la chair doit être blanche à cœur, sans rose.",dinde:"Volaille : la chair doit être blanche à cœur, sans rose.",hache:"Steak haché : cuire à cœur.",porc:"Porc : cuire à cœur.",saucisse:"Saucisses : feu moyen, 15 min en les retournant, cuites à cœur.",merguez:"Merguez : feu moyen, 10 à 12 min, cuites à cœur.",saumon:"Poisson : prêt quand la chair s'effeuille à la fourchette.",cabillaud:"Poisson : prêt quand la chair s'effeuille à la fourchette.",colin:"Poisson : prêt quand la chair s'effeuille à la fourchette.",truite:"Poisson : prêt quand la chair s'effeuille à la fourchette."};
+const HINTS=[[/[Dd]orer|[Rr]evenir|[Ss]aisir|[Ss]uer/,"dorer","Utiliser une poêle ou une cocotte bien chaude et remuer pour colorer tous les côtés."],
+ [/[Mm]ijoter/,"mijoter","Couvrir, garder un feu doux, remuer de temps en temps et ajouter un peu d'eau si cela accroche."],
+ [/[Gg]ratin/,"gratin","Le dessus doit être bien doré et les bords bouillonner."],
+ [/[Mm]ixer/,"mixer","Ajouter un peu d'eau ou de lait petit à petit pour obtenir la texture voulue."],
+ [/[Pp]ocher/,"pocher","Le liquide doit frémir sans bouillir."],
+ [/[Rr]ôtir|[Ee]nfourner|[Ff]our/,"four","Retourner ou remuer à mi-cuisson."],
+ [/[Pp]oêler|à la poêle/,"poele","Ne pas surcharger la poêle pour que les aliments dorent au lieu de rendre de l'eau."],
+ [/[Rr]éfrigérer|au frais/,"frais","Couvrir pendant le repos."],
+ [/[Aa]ssembler|[Mm]élanger/,"melange","Mélanger délicatement pour ne pas écraser les aliments."]];
+function detail(rc){const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+ const before=rc.items.map(([c])=>PREP[c]).filter(Boolean).map(cap);
+ if(/°C|four|[Gg]ratin|[Rr]ôti/.test(rc.prep))before.unshift("Préchauffer le four à la température indiquée dans les étapes");
+ const steps=rc.prep.split(/\n/).map(l=>l.replace(/^\d+\.\s*/,"")).join(" ").split(/(?<=\.)\s+(?=[A-ZÀÉŒ])/).filter(Boolean);
+ /* précisions de geste ajoutées aux étapes courtes (une seule fois chacune) */
+ if(rc.prep.split(/\n/).length<4){const used=new Set();for(let k=0;k<steps.length;k++)for(const [re,key,txt] of HINTS){if(!used.has(key)&&re.test(steps[k])){used.add(key);steps[k]+=" "+txt;break}}}
+ /* recettes en une ou deux phrases : ajouter les départs de cuisson oubliés */
+ if(rc.type==="plat"&&steps.length<=2&&!/[Ss]alade|froid|[Mm]ixer/.test(rc.n+rc.prep)){const has=c=>rc.items.some(x=>x[0]===c),said=re=>re.test(rc.prep);
+  if(has("oignon")&&!said(/oignon|légumes|fondu/i))steps.unshift("Commencer par l'oignon émincé : 3 à 5 min avec un filet d'huile, dans la cocotte ou la poêle qui servira au plat.");
+  const st=[["pates","des pâtes",/pâtes/i],["basmati","du riz",/riz/i],["semoule","de la semoule",/semoule/i],["boulgour","du boulgour",/boulgour/i],["quinoa","du quinoa",/quinoa/i]].find(([c,,re])=>has(c)&&!said(re));
+  if(st)steps.unshift("Lancer la cuisson "+st[1]+" (voir les repères ci-dessous).")}
+ const marks=[...new Set(rc.items.map(([c])=>COOK[c]).filter(Boolean))];
+ const end=rc.type==="plat"?"Goûter et ajuster le sel, le poivre et les herbes avant de servir.":"";
+ const sec=(t,h)=>`<section class="card"><h2>${t}</h2>${h}</section>`;
+ return (before.length?sec("Avant de commencer",`<ul style="padding-left:18px;margin:0">${before.map(b=>`<li>${esc(b)}.</li>`).join("")}</ul>`):"")+sec("Étapes",`<ol style="padding-left:20px;margin:0">${steps.map(s=>`<li style="margin-bottom:8px">${esc(s)}</li>`).join("")}</ol>`+(end?`<p>${end}</p>`:""))+(marks.length?sec("Repères de cuisson",marks.map(m=>`<p style="margin:4px 0">${esc(m)}</p>`).join("")):"")}
 
 /* ---------- Démarrage ---------- */
 render();
